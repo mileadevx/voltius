@@ -1,6 +1,9 @@
 /**
  * Preloads all icon sets from local packages — no network requests ever made.
- * Both @iconify-json/lucide and @iconify-json/devicon-plain are bundled in the app.
+ * Both @iconify-json/lucide and @iconify-json/devicon-plain are bundled in the app,
+ * and every icon referenced anywhere in src/ must resolve from these collections
+ * (plus the inline ones below). Nothing may depend on api.iconify.design — the CSP
+ * does not allow it and tests/iconLocality.test.ts enforces it.
  */
 import type { CSSProperties } from "react";
 import { addCollection as addIconifyCollection } from "@iconify/react";
