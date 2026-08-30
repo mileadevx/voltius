@@ -806,11 +806,34 @@ export function onTeamSseEvent(fn: (teamId: string) => void): () => void {
 
 let _sseAbort: AbortController | null = null;
 
+const SSE_RECONNECT_BASE_MS = 5_000;
+const SSE_RECONNECT_MAX_MS = 60_000;
+// A connection that stayed up at least this long proves the stream was live and
+// delivering, so its disconnect is a fresh incident: the attempt counter resets.
+const SSE_RECONNECT_STABLE_MS = 30_000;
+
+/**
+ * Delay before the Nth consecutive reconnect attempt after failures or
+ * unstable connections: the base doubling up to a cap, with ±20 % jitter so
+ * many clients that lost the same server don't reconnect in lockstep.
+ *
+ * Exported for its test. Deliberately not shared with
+ * src/stores/reconnectBackoffCore.ts: that schedule is bounded and gives up
+ * (SSH/serial sessions); this one must retry forever.
+ */
+export function computeSseReconnectDelay(attempt: number, random: () => number = Math.random): number {
+  const exponent = Math.max(0, attempt - 1);
+  const delay = Math.min(SSE_RECONNECT_BASE_MS * 2 ** exponent, SSE_RECONNECT_MAX_MS);
+  const jittered = delay * (1 + (random() * 2 - 1) * 0.2);
+  return Math.min(Math.round(jittered), SSE_RECONNECT_MAX_MS);
+}
+
 /**
  * Open a persistent SSE connection to the server. When another device uploads
  * a blob, the server sends its device_id. Team blob pushes from other members
  * arrive as "team:{team_id}" events on the same stream — no per-team SSE needed.
- * Auto-reconnects on disconnect with a 5 s back-off.
+ * Auto-reconnects on disconnect with exponential back-off (5 s doubling to a
+ * 60 s cap, jittered, reset after a connection that stayed up).
  */
 export function startRealtimeSync(): void {
   stopRealtimeSync();
@@ -823,16 +846,37 @@ export function stopRealtimeSync(): void {
   _sseAbort = null;
 }
 
+/**
+ * Reconnect sleep that wakes immediately when the loop is aborted, so stopping
+ * realtime sync never waits out a backoff interval.
+ */
+async function _sseReconnectDelay(ms: number, signal: AbortSignal): Promise<void> {
+  await new Promise<void>((resolve) => {
+    const finish = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", finish);
+      resolve();
+    };
+    const timer = setTimeout(finish, ms);
+    signal.addEventListener("abort", finish, { once: true });
+  });
+}
+
 async function _sseLoop(signal: AbortSignal): Promise<void> {
+  let failedAttempts = 0;
   while (!signal.aborted) {
+    const startedAt = Date.now();
     try {
       await _sseConnect(signal);
     } catch {
       // connection dropped or failed — fall through to reconnect delay
     }
-    if (!signal.aborted) {
-      await new Promise<void>((r) => setTimeout(r, 5_000));
-    }
+    if (signal.aborted) return;
+    // A connection that lived long enough was stable; its end is a new outage,
+    // so the backoff restarts from the base instead of keeping on growing.
+    const wasStable = Date.now() - startedAt >= SSE_RECONNECT_STABLE_MS;
+    failedAttempts = wasStable ? 0 : failedAttempts + 1;
+    await _sseReconnectDelay(computeSseReconnectDelay(failedAttempts), signal);
   }
 }
 
