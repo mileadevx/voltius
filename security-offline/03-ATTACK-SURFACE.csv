@@ -1,0 +1,21 @@
+id,area,surface,location,risk_note
+AS-01,IPC,~200 tauri commands incl. unscoped fs_read_file/fs_write_file/fs_delete/fs_rename (arbitrary abs paths),src-tauri/src/commands/fs.rs:50-171,326-364,"webview/plugin compromise = arbitrary file R/W/D; only *_home variants canonicalize"
+AS-02,IPC,secrets_unlock(enc_key) derive_keys(password) ssh creds as cleartext IPC JSON,src-tauri/src/commands/{crypto,ssh}.rs storage/secrets.rs:274,accepted in Tauri model; never in argv/logs
+AS-03,IPC,state_export_raw returns decrypted vault to webview,src-tauri/src/commands/sync.rs:360,export needs it; any webview code can request
+AS-04,IPC,http_request / http_sse_start / plugin_fetch_url fetch any http(s) URL no allowlist,src-tauri/src/commands/http.rs:89-149 plugins.rs:97-107,exfil + SSRF primitive (CSP does not apply)
+AS-05,IPC,keychain_get/set/delete arbitrary keys,src-tauri/src/commands/keychain.rs,plugin can read jwt/keys if webview compromised
+AS-06,Plugins,third-party JS executes in-webview in-process (blob import),src/plugins/importPluginModule.ts:48-62,no sandbox; full invoke surface
+AS-07,Plugins,permissions enforced from unpinned manifest.json; index.js/css sha256-pinned only,src/stores/marketplaceStore.ts:376-418,consent dialog shows attacker-controlled permissions
+AS-08,Plugins,catalog from mutable branch raw.githubusercontent.com,src/stores/marketplaceStore.ts:67,push to marketplace main changes trusted hashes
+AS-09,Listener,MCP socket/pipe ALL_PERMISSIONS unauthenticated (opt-in),src-tauri/src/mcp/* src/mcp/hostApi.ts:5-11,same-user process = run_command into SSH sessions
+AS-10,Listener,SOCKS5 no-auth + pf bind_host configurable (default loopback),src-tauri/src/port_forward/socks.rs:12-41 mod.rs:660,local processes can relay via user SSH
+AS-11,Deep link,voltius:// and https://voltius.app/open#fragment 8 routes,src/services/deepLinkUrl.ts:245-271,confirm-sheet gating; no auto-connect found
+AS-12,Subprocess,PATH lookup of tar docker sh powershell wsl.exe; tar -x extraction,src-tauri/src/commands/fs.rs:288-319 sftp/tar.rs,PATH poisoning + tar symlink escapes unmitigated
+AS-13,Subprocess,local PTY shell path from frontend or $SHELL/COMSPEC,src-tauri/src/local/session.rs:69-130,terminal app by design
+AS-14,Parsers,untrusted import files (Termius LevelDB/XSalsa20 MobaXTerm registry/DPAPI),src-tauri/src/commands/{termius,mobaxterm},parsing hostile local data with secrets at stake
+AS-15,Protocol,hostile SSH server vs in-process russh parser (+legacy 3des feature),src-tauri/Cargo.toml:31 ssh/client.rs,server-controlled input parsed in-process
+AS-16,Web,CSP allows blob: scripts (plugins) + ws:/wss: any host + iconify + raw.githubusercontent,src-tauri/tauri.conf.json:25,widens exfil channels if webview compromised
+AS-17,Updater,signed but auto-on check/download from vendor endpoint,src-tauri/src/lib.rs:182-293,522-542,minisign-pinned; privacy/offline concern
+AS-18,Browser handoff,JWT appended to portal URL opened in external browser,src/utils/billing.ts:5-9,token in URL → history/referrer/log leakage
+AS-19,Clipboard,clipboard read+write exposed to webview,src-tauri/capabilities/default.json:24-25,clipboard is core to a terminal; note exposure
+AS-20,Opener,open-url wildcard http/https/mailto/tel,src-tauri/capabilities/default.json:15-23,click-to-open links; URL content user-visible

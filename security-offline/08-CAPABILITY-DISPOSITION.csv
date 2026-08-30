@@ -1,0 +1,20 @@
+capability,disposition,rationale,decision_needed_by_maintainer
+SSH/SFTP/FTP/serial/local shell sessions,KEEP,Core purpose; destinations exclusively user-configured; host-key pinning; no vendor relay,no
+Local vault + Argon2/XChaCha crypto + OS keychain,KEEP,Already local-first and well-built; minor hardening only (F-13 documentation),no
+Port forwarding + SOCKS,HARDEN,User-directed; add non-loopback bind consent + optional SOCKS auth (F-18),no
+Updater (auto check/download/install),HARDEN,Default-on vendor beacon (F-4); mainline: default-off/consent + keep signed manual updates. Offline edition: REMOVE endpoint+loop entirely,YES - product choice on default
+Plugin marketplace (remote catalog + downloads),HARDEN,Tag-pin catalog, hash-pin manifest (F-2/F-6); offline edition: local seeded plugins only,YES - whether offline edition ships plugins at all
+Plugin runtime (in-process JS),HARDEN,Central to product but dominant attack path; near-term pinning fixes + long-term isolation (F-1/F-2/F-9),no (roadmap yes)
+Community snippet catalog + changelog fetch,HARDEN,Bundle/cache-first (F-6),no
+Iconify icon rendering,HARDEN,Register 3 missing icons locally; drop CSP host (F-5) - trivial,no
+Cloud account/auth/sync/SSE,DECISION,Mainline product core (E2E-encrypted) vs absent in offline edition; cannot be both,yes - defines the offline edition
+Teams/vaults/audit API,DECISION,Same as cloud account; Pro/business feature,yes
+Multiplayer terminal sharing (WS relay),DECISION,Opt-in E2E feature; inherently online,yes
+Billing/subscription/portal,DECISION,Mainline commerce; fix JWT-in-URL regardless (F-8),yes
+Docker registry update checks,KEEP,Opt-in default-off; disclosed; user images (E-14),no
+Gist-sync seeded plugin,KEEP,User-configured PAT + consent-gated,no
+MCP server,KEEP,Opt-in; add auth (F-7),no
+Bug-report zip (local),KEEP,No upload path exists - verified,no
+Deep links,KEEP,Strict codec + consent sheets - well mitigated,no
+Termius/MobaXTerm importers,KEEP,User-initiated local migration; add fuzz tests (F-12),no
+Diagnostics/redaction logging,KEEP,Positive control,no

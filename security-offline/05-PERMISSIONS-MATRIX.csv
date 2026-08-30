@@ -1,0 +1,18 @@
+platform,permission/entitlement,source,required_for,offline_edition_verdict
+All (Tauri capabilities),core:default log:default deep-link:default,capabilities/default.json,UI/logging/deep links,KEEP
+All,window controls (drag/min/max/close/hide),capabilities/default.json:10-14,frameless window,KEEP
+All,opener:allow-open-url http/https/mailto/tel wildcards,capabilities/default.json:15-23,external links,KEEP (restrict schemes if desired)
+All,clipboard-manager read+write text,capabilities/default.json:24-25,copy/paste in terminal,KEEP
+All,dialog open/save/ask,capabilities/default.json:26-28,file pickers,KEEP
+Win/Linux,updater:default,capabilities/desktop.json:11,app updates,HARDEN (default-off; REMOVE in strict build)
+All,NO shell:* scope granted (plugin initialized but unscoped),capabilities/* + lib.rs:427,none — shell plugin unused,REMOVE plugin registration if truly unused
+All,asset protocol scope $CONFIG/voltius/plugins/**,tauri.conf.json:26-31,plugin assets,KEEP (scoped correctly)
+macOS,signingIdentity "-" (ad-hoc; NOT notarized),tauri.conf.json:54-56,none,HARDEN: real signing identity for distribution
+macOS,build-default entitlements (exact set NOT DETERMINED — no Entitlements.plist in repo),Tauri build defaults,n/a,VERIFY in follow-up
+Android,INTERNET (only permission),gen/android/app/src/main/AndroidManifest.xml:3,SSH/cloud,KEEP
+Android,deep-link voltius:// + autoVerify https://voltius.app/open,AndroidManifest.xml:27-53,join links,KEEP
+Android,debug keystore committed (password 'voltius' in build.gradle.kts:20-25),keystore/ + gen/android,debug builds only,KEEP debug-only; add guard so release never uses it (AEGIS-0014)
+Android,EncryptedSharedPreferences + hardware-backed MasterKey (JNI),keychain_android.rs,keychain,KEEP
+Linux,libsecret dependency (deb/rpm),tauri.conf.json:58-67,keychain,KEEP
+All,No OS persistence (no launch agents/services/login items/startup registry),verified NOT OBSERVED,none,n/a
+All,No location/camera/microphone/USB/notification permissions requested anywhere,verified NOT OBSERVED,none,n/a
