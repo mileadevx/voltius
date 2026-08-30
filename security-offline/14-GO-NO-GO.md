@@ -37,3 +37,9 @@
 ## Artifacts
 
 `security-offline/{00-SCOPE,01-ARCHITECTURE,02-DATA-FLOWS}.md`, `03-ATTACK-SURFACE.csv`, `04-EGRESS-MATRIX.csv`, `05-PERMISSIONS-MATRIX.csv`, `06-THREAT-MODEL.md`, `07-DYNAMIC-TESTS.md` (BLOCKED protocol), `08-CAPABILITY-DISPOSITION.csv`, `09-OFFLINE-TRANSFORMATION-PLAN.md`, `10-FINDINGS.md/.json` (19 findings: 3 HIGH, 6 MEDIUM, 9 LOW, 1 INFO), `14-GO-NO-GO.md`, `checksums.sha256`. Not produced (no transformation executed): `11-SECURITY-CHANGES.md`, `12-VALIDATION.md`, `REMOVALS.json`, `sbom.cdx.json`, `provenance.json`, `network-policy/`, `tests/`, `evidence/`.
+
+---
+
+## Addendum (2026-08-30, later) — remediation phase executed
+
+The "no transformation implemented" limitation above was partially lifted the same day on branch **`audit-fix/20260830`** (unmerged): 3 auto-eligible findings fixed with red/green proof and loop closure (AEGIS-0005 `c568167d`, AEGIS-0019 `32d3e218`, AEGIS-0011 `753bf270`); 8 human-gated entries have drafted plans in `fix/units/`; CI/build recommendations and open items recorded. Full record: `fix/{RUN,BASELINE,PLAN,register.json,REMEDIATION,FIXLOG,HANDOFF}` + `fix/gates/`. The certification decision remains **INCONCLUSIVE** — dynamic testing and the human-gated dispositions are still outstanding.

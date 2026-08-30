@@ -1,0 +1,12 @@
+{
+  "unit": "R3-sse-backoff",
+  "finding": "AEGIS-0011",
+  "gate1_applies": {"result": "pass", "evidence": "git diff --stat: exactly src/services/sync.ts + new tests/sseReconnectBackoff.test.ts"},
+  "gate2_scope": {"result": "pass", "evidence": "one contiguous region replaced (constants + helper + docstring + loop) + abort-aware sleep helper + test file - all map to AEGIS-0011; _sseConnect untouched"},
+  "gate3_build": {"result": "pass", "evidence": "tsc --noEmit exit 0"},
+  "gate4_regression": {"result": "pass", "evidence": "full vitest 3885 tests, 3884 passed, only the identical pluginCatalogPublish known-red"},
+  "gate5_proof": {"result": "pass", "baseline": "4 tests failed: 'computeSseReconnectDelay is not a function'", "post": "4/4 passed (base, doubling, cap, jitter bounds incl. cap-beats-jitter)"},
+  "gate6_loopClosure": {"result": "pass", "evidence": "grep 'setTimeout(r, 5_000)' src/services/sync.ts -> exit 1 (fixed-interval sleep gone)"},
+  "gate7_review": {"result": "pass", "reviewer": "orchestrator (G4 role; deviation recorded)", "notes": "abort now interrupts the sleep immediately (strict improvement: baseline could linger 5s; uncapped would have been 60s); attempt counter is closure-local so restarts begin at base; syncNow catch-up on successful reconnect unchanged; recovery behavior unchanged; helper deliberately not unified with reconnectBackoffCore.ts (bounded give-up vs retry-forever) - documented in-code; limitation: the >=30s stability reset lives in loop closure state and is not directly asserted (noted in test header)"},
+  "commit": "753bf270"
+}

@@ -1,0 +1,10 @@
+{
+  "capturedAt": "2026-08-30T19:50:00+02:00",
+  "commit": "68416ce1 (audit artifacts only; code identical to 1e4c29c8)",
+  "typecheck": {"cmd": "pnpm exec tsc --noEmit", "result": "clean, no output"},
+  "lint": {"cmd": "cd src-tauri && cargo fmt --all --check", "result": "clean (rustfmt components downloaded on first run); no JS linter configured in repo"},
+  "vitest": {"cmd": "pnpm exec vitest run --reporter=verbose (repo root)", "total": 3879, "passed": 3878, "failed": 1, "knownRed": [{"test": "tests/pluginCatalogPublish.test.ts > CLI entry-point guard > end-to-end: the guard fires for a real CLI invocation from a spaced path, without running main()", "note": "environment-dependent at baseline; log at /tmp/vitest-baseline.log"}]},
+  "cargo": {"cmd": "cd src-tauri && cargo test", "passed": 329, "failed": 5, "ignored": 1, "knownRed": ["commands::plugins::tests::embeds_exactly_the_six_first_party_plugin_folders", "commands::plugins::tests::lists_the_seeded_ids_sorted", "commands::plugins::tests::only_monitoring_ships_a_stylesheet", "port_forward::pipe::tests::falls_back_to_the_next_free_port", "port_forward::pipe::tests::reports_the_requested_port_when_every_attempt_is_taken"], "notes": "plugins.rs trio plausibly requires prior `pnpm build:plugins` artifacts (not run at baseline); pipe tests bind real TCP ports and are environment-sensitive. Exit code of the background run was masked by tail; the log shows 'error: test failed' — treated as known red, not regression."},
+  "replicate": {"status": "all reproduce", "evidence": "captured in register.json entries AEGIS-0001/0004/0005/0007/0008/0009/0011/0019 (grep/sed outputs identical to audit observations); no stale entries"},
+  "workerPool": "G1 planners completed (3 units). G2/G3/G5 dispatches rejected: 'Usage limit reached for 5 hour' (resets 2026-08-31 01:20:09). Remaining roles executed by orchestrator from approved G1 plans; gates 1-7 unchanged. Recorded as deviation in FIXLOG."
+}

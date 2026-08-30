@@ -1,0 +1,24 @@
+{
+  "rounds": [
+    {
+      "round": 1,
+      "units": ["R1-icons-offline", "R2-plugin-storage-validation", "R3-sse-backoff"],
+      "disjoint": true,
+      "lockTable": {
+        "src/components/settings/sections/AboutSection.tsx": "R1",
+        "src/components/changelog/WhatsNewModal.tsx": "R1",
+        "src-tauri/tauri.conf.json": "R1",
+        "src/utils/icons.ts": "R1",
+        "tests/iconLocality.test.ts": "R1",
+        "src-tauri/src/commands/plugins.rs": "R2",
+        "src-tauri/src/commands/plugin_storage.rs": "R2",
+        "src/services/sync.ts": "R3",
+        "tests/sseReconnectBackoff.test.ts": "R3"
+      }
+    }
+  ],
+  "humanGatedDrafts": ["R4-http-egress-policy", "R5-plugin-catalog-pinning", "R6-mcp-auth", "R7-portal-token", "R8-updater-consent", "R9-fs-scope"],
+  "recommendations": ["AEGIS-0003 CI pinning", "AEGIS-0014 keystore guard", "AEGIS-0016 Dockerfile pinning"],
+  "execution": "G1 via agent pool (completed). G2-G5 executed by orchestrator after worker-pool exhaustion (usage limit); gates 1-7 enforced per unit, one commit per unit, revert-only undo.",
+  "redProofProtocol": "per unit: apply G3 test file first, run targeted test to record failure at baseline state, then apply patch, run targeted test green, then tsc + full vitest (+cargo for R2), loop-closure greps, commit."
+}

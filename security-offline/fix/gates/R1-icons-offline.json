@@ -1,0 +1,12 @@
+{
+  "unit": "R1-icons-offline",
+  "finding": "AEGIS-0005",
+  "gate1_applies": {"result": "pass", "evidence": "git diff --stat: exactly 4 declared files + new tests/iconLocality.test.ts; all hunks exact-match applied via anchored edits"},
+  "gate2_scope": {"result": "pass", "evidence": "every hunk maps to AEGIS-0005 (3 icon substitutions x2 files, CSP token removal, comment correction, invariant test); no drive-by changes"},
+  "gate3_build": {"result": "pass", "evidence": "pnpm exec tsc --noEmit -> exit 0, no output"},
+  "gate4_regression": {"result": "pass", "evidence": "full vitest: 3881 tests, 3880 passed, only tests/pluginCatalogPublish.test.ts CLI entry-point guard (identical known-red at baseline)"},
+  "gate5_proof": {"result": "pass", "baseline": "2 tests failed: assertion listed exactly the 6 unregistered literals (simple-icons:github/x/kofi in both components) + CSP contained api.iconify.design", "post": "2/2 passed"},
+  "gate6_loopClosure": {"result": "pass", "evidence": "grep 'api.iconify.design' src-tauri/tauri.conf.json -> empty; grep 'simple-icons:(github|x|kofi)' src/ -> exit 1. Only remaining repo mention is prose in the icons.ts comment itself"},
+  "gate7_review": {"result": "pass", "reviewer": "orchestrator (G4 role; worker pool exhausted - deviation recorded in BASELINE.json)", "notes": "lucide:github/twitter/coffee verified present in installed @iconify-json/lucide by G1 (and transitively by the passing test, which exercises the real registration path in serve mode); visual-only change to three link icons; no callers of changed module-local arrays; residual: third-party plugin manifests supplying arbitrary icon names now render blank instead of fetching - consistent with offline posture"},
+  "commit": "c568167d"
+}

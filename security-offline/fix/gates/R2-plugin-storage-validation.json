@@ -1,0 +1,12 @@
+{
+  "unit": "R2-plugin-storage-validation",
+  "finding": "AEGIS-0019",
+  "gate1_applies": {"result": "pass", "evidence": "git diff --stat: exactly src-tauri/src/commands/plugin_storage.rs + src-tauri/src/commands/plugins.rs"},
+  "gate2_scope": {"result": "pass", "evidence": "visibility bump + doc sentence on validate_id, import, 3 validate calls, 4 tests - all map to AEGIS-0019"},
+  "gate3_build": {"result": "pass (after one re-dispatch)", "evidence": "first cargo fmt --all --check FAILED on test-module assert! formatting -> cargo fmt --all applied mechanically, re-check clean; cargo test compiles"},
+  "gate4_regression": {"result": "pass", "evidence": "cargo test --lib: 334 passed, 4 failed = baseline known-red set minus port_forward::pipe::tests::falls_back_to_the_next_free_port, which flipped green (flaky port test; recorded as bonus per gate-4 rules, not claimed intentional). No new failures."},
+  "gate5_proof": {"result": "pass", "baseline": "cargo test rejects_ids_that_escape_the_plugin_data_dir -> FAILED: 'get should reject \"../evil\"' (Ok(None) at baseline)", "post": "4/4 plugin_storage tests green"},
+  "gate6_loopClosure": {"result": "pass", "evidence": "all three commands now lead with validate_id(&plugin_id)? (grep -n validate_id plugin_storage.rs); no stray files (ls ~/.config/voltius/evil.json -> absent)"},
+  "gate7_review": {"result": "pass", "reviewer": "orchestrator (G4 role; deviation recorded)", "notes": "validate_id reused not duplicated (repo DRY rule); Rust charset is a strict superset of the TS pluginId.ts rule so no legitimate caller rejected (verified against runtime.ts/plugins.rs call sites by G1); error type String matches command signatures; Windows backslash traversal covered by existing validator tests"},
+  "commit": "32d3e218"
+}

@@ -1,0 +1,19 @@
+{
+  "runId": "audit-fix-20260830",
+  "phase": "Section 16 Remediation Execution (Waves G-I), adapted to ZCode Agent tooling as the worker dispatch mechanism",
+  "auditCommit": "1e4c29c830f68381ac7557d183fc42b0599b1fe0",
+  "branch": "audit-fix/20260830 (cut from audit commit; main untouched; branch left unmerged per §16.11.12)",
+  "runDirectory": "security-offline/fix/",
+  "authorization": {
+    "who": "repository owner (session user)",
+    "what": "User pasted the standalone 'Remediation Execution - Swarm Fix Phase' operating manual into this session immediately after the audit was delivered and next-step implementation was offered. Interpreted as explicit authorization to execute remediation under that manual's own restrictions.",
+    "scope": "Auto-eligible units only are applied (verified, <=5 files, no migration/auth/crypto/payment/dependency/CI/lockfile changes). Human-gated units are drafted to fix/units/ and never applied. CI configuration, lockfiles, Dockerfiles produce recommendations only (§16.3 Never-touched / untestable-here classes). Nothing pushed, nothing merged."
+  },
+  "workerModel": "ZCode general-purpose agents in read-only discipline: workers read source and emit plans/patches/tests/reviews as text; the orchestrator applies every change and runs every gate (§16: workers propose, orchestrator applies).",
+  "concurrencyNote": "3 auto-eligible units x (G1; G2+G3+G5 parallel; G4) = 15 role dispatches; wide point 9 concurrent. Backs off per §1.2 on errors/timeouts.",
+  "environmentNotes": [
+    "pnpm store v10/v11 warm; node_modules absent -> frozen-lockfile install run at baseline (may fetch pinned packages from registry npmjs.org)",
+    "cargo registry cache present; src-tauri/target cold -> first cargo build may be long; baseline records actual durations",
+    "no JS linter configured in repo (no eslint/ruff); lint gate = cargo fmt --check (Rust) + tsc (TS) recorded as typecheck"
+  ]
+}
