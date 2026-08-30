@@ -13,8 +13,9 @@ include!(concat!(env!("OUT_DIR"), "/seeded_plugins.rs"));
 /// precisely so no plugin can claim it. Both layers reject separators and traversal.
 ///
 /// `\` matters here even though the old guard omitted it: it is a path separator on
-/// Windows, so `a\..\..\evil` escaped the plugins directory there.
-fn validate_id(id: &str) -> Result<(), String> {
+/// Windows, so `a\..\..\evil` escaped the plugins directory there. It also guards
+/// the `<id>.json` leaf the plugin_storage commands build under `plugin-data/`.
+pub(crate) fn validate_id(id: &str) -> Result<(), String> {
     let ok = !id.is_empty()
         && id.len() <= 64
         && id != "."
