@@ -3,7 +3,6 @@ import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
 import BottomSheet from "./BottomSheet";
 import { useVaultStore } from "@/stores/vaultStore";
-import { useTeamStore } from "@/stores/teamStore";
 import { useMobileNavStore } from "@/stores/mobileNavStore";
 import { useOrphanVaultIds } from "@/hooks/useAccessibleVaultIds";
 import { unknownVaultLabel } from "@/hooks/accessibleVaults";
@@ -11,7 +10,7 @@ import { unknownVaultLabel } from "@/hooks/accessibleVaults";
 export default function VaultSwitcherSheet() {
   const { t } = useTranslation();
   const vaults = useVaultStore((s) => s.vaults);
-  const teams = useTeamStore((s) => s.teams);
+  const teams: { id: string; name: string }[] = [];
   const selectedVaultIds = useVaultStore((s) => s.selectedVaultIds);
   const selectVaultOnly = useVaultStore((s) => s.selectVaultOnly);
   const addVault = useVaultStore((s) => s.addVault);

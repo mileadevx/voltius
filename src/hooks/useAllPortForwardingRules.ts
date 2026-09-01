@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/shallow";
 import { usePortForwardingStore } from "@/stores/portForwardingStore";
-import { useTeamStore } from "@/stores/teamStore";
 import type { PortForwardingRule } from "@/types";
+import { useTeamStore } from "@/stores/teamStore";
 
 function isAlive(rule: PortForwardingRule): boolean {
   return !rule.deleted_at || rule.updated_at > rule.deleted_at;

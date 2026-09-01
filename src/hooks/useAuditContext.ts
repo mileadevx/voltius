@@ -1,11 +1,10 @@
 import { useVaultStore } from "@/stores/vaultStore";
-import { useTeamStore } from "@/stores/teamStore";
 import type { AuditContext } from "@/services/auditContext";
 
 export function useSelectedAuditContext(): AuditContext | null {
   const selectedVaultIds = useVaultStore((s) => s.selectedVaultIds);
   const vaults = useVaultStore((s) => s.vaults);
-  const teams = useTeamStore((s) => s.teams);
+  const teams: { id: string; name: string }[] = [];
 
   if (selectedVaultIds.length !== 1) return null;
   const vid = selectedVaultIds[0];

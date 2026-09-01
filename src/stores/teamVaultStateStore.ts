@@ -1,31 +1,14 @@
 import { create } from "zustand";
 
-export type TeamVaultStatus =
-  | "idle"
-  | "loading"
-  | "loaded"
-  | "offline"
-  | "forbidden"
-  | "payment_required"
-  | "awaiting_key"
-  | "error";
+// Offline edition: team vaults cannot exist; residual readers see "idle".
+export type TeamVaultStatus = "idle" | "loading" | "ready" | "offline" | "error" | "forbidden" | "payment_required" | "awaiting_key";
 
 interface TeamVaultStateStore {
   statusByTeamId: Record<string, TeamVaultStatus>;
-  errorByTeamId: Record<string, string | null>;
-  setStatus: (teamId: string, s: TeamVaultStatus, error?: string) => void;
-  clearAll: () => void;
+  setStatus: (teamId: string, status: TeamVaultStatus) => void;
 }
 
-export const useTeamVaultStateStore = create<TeamVaultStateStore>((set) => ({
+export const useTeamVaultStateStore = create<TeamVaultStateStore>()(() => ({
   statusByTeamId: {},
-  errorByTeamId: {},
-
-  setStatus: (teamId, s, error) =>
-    set((state) => ({
-      statusByTeamId: { ...state.statusByTeamId, [teamId]: s },
-      errorByTeamId: { ...state.errorByTeamId, [teamId]: error ?? null },
-    })),
-
-  clearAll: () => set({ statusByTeamId: {}, errorByTeamId: {} }),
+  setStatus: () => {},
 }));

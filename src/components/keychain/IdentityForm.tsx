@@ -2,8 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@iconify/react";
 import { useAutosave } from "@/hooks/useAutosave";
-import { auditContextForVaultId } from "@/services/auditContextResolver";
-import { reportAuditClientEvent } from "@/services/auditReporter";
 import { useKeyStore } from "@/stores/keyStore";
 import { useConnectionStore } from "@/stores/connectionStore";
 import { useUIStore } from "@/stores/uiStore";
@@ -26,7 +24,6 @@ import {
 import { PanelActionsMenu } from "@/components/shared/PanelActionsMenu";
 import { PinButton } from "@/components/shared/PinButton";
 import { useIdentityStore } from "@/stores/identityStore";
-import { useTeamStore } from "@/stores/teamStore";
 import { KeyFileDropZone } from "./KeyForm";
 import { PublicKeyField, isPublicKeyInvalid } from "./PublicKeyField";
 import { useDerivedPublicKey } from "./useDerivedPublicKey";
@@ -74,7 +71,7 @@ function KeySelector({
 }) {
   const { t } = useTranslation();
   const { keys: personalKeys, teamKeys } = useKeyStore();
-  const teams = useTeamStore((s) => s.teams);
+  const teams: { id: string; name: string }[] = [];
   const teamVaultIds = useMemo(() => new Set(teams.map((team) => team.id)), [teams]);
   const effectiveVaultId = vaultId || "personal";
   const keys = useMemo(() => selectVaultScopedItems({
@@ -298,12 +295,6 @@ export function IdentityForm({ initial, onSubmit, onClose, onDelete, flushRef, i
 
   const handleTogglePassword = useCallback(() => {
     if (!showPassword && initial && password) {
-      reportAuditClientEvent(auditContextForVaultId(vaultId), "secret.viewed", {
-        target_type: "identity",
-        target_id: initial.id,
-        target_name: initial.name?.trim() || initial.username,
-        metadata: { kind: "password" },
-      });
     }
     setShowPassword((v) => !v);
   }, [showPassword, initial, password, vaultId]);

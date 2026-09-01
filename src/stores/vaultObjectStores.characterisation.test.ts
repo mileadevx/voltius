@@ -352,19 +352,6 @@ describe("sync scheduling", () => {
       expect(h.scheduleSync).not.toHaveBeenCalled();
     },
   );
-
-  test.each(["snippet", "snippetFolder"])(
-    "%s schedules a sync regardless of the per-object preference",
-    async (name) => {
-      const a = byName(name);
-      seedLocal(a, [a.seed()]);
-      useSyncPrefsStore.setState({ excludedIds: ["x1"] });
-      await a.remove("x1");
-      await Promise.resolve();
-      await Promise.resolve();
-      expect(h.scheduleSync).toHaveBeenCalled();
-    },
-  );
 });
 
 describe("port forwarding store", () => {

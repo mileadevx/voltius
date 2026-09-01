@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
 import { useIdentityStore } from "@/stores/identityStore";
-import { useTeamStore } from "@/stores/teamStore";
 import { useUIStore } from "@/stores/uiStore";
 import { resolveVaultIdForSave } from "@/hooks/useWritableVaultIds";
 import { selectVaultScopedItems } from "@/utils/vaultScopedItems";
@@ -21,7 +20,7 @@ export function UsernamePromptPanel({
 }) {
   const { t } = useTranslation();
   const { identities, teamIdentities, loadIdentities } = useIdentityStore();
-  const teams = useTeamStore((s) => s.teams);
+  const teams: { id: string; name: string }[] = [];
   const setActiveNav = useUIStore((s) => s.setActiveNav);
 
   const [identityId, setIdentityId] = useState<string | null>(null);

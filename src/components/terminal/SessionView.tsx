@@ -1,12 +1,9 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSessionStore, type ConnectRetryOverride } from "@/stores/sessionStore";
-import { useTeamSessionStore } from "@/stores/teamSessionStore";
 import TerminalView from "@/components/terminal/Terminal";
 import { TerminalSearch } from "@/components/terminal/TerminalSearch";
-import { MultiplayerBar } from "@/components/terminal/MultiplayerBar";
 import { TerminalStatusBar } from "@/components/terminal/TerminalStatusBar";
-import { useMultiplayerHostBroadcast } from "@/hooks/useMultiplayerHostBroadcast";
 import ConnectionOverlay, { getSshSteps, getSerialSteps } from "@/components/terminal/connection-overlay";
 import { useAllConnections } from "@/hooks/useAllConnections";
 import { getConnectionIcon } from "@/utils/icons";
@@ -28,15 +25,9 @@ export function HostAwareTerminalView({
   /** Split panes carry no status bar of their own. */
   statusBar?: boolean;
 }) {
-  useMultiplayerHostBroadcast(session.id, session.type);
-  const mpState = useTeamSessionStore((s) => s.connections[session.id]);
-  const isSharing = !!mpState;
 
   const inputGateRef = useRef<() => boolean>(() => true);
-  inputGateRef.current = () => {
-    if (!mpState) return true;
-    return mpState.controlHolder === "" || mpState.controlHolder === mpState.myUserId;
-  };
+  inputGateRef.current = () => true; // offline edition: no multiplayer control holder
 
   const [dimensions, setDimensions] = useState<{ cols: number; rows: number } | undefined>();
 
@@ -61,7 +52,6 @@ export function HostAwareTerminalView({
         />
         <TerminalSearch sessionId={session.id} />
       </div>
-      {isSharing && <MultiplayerBar localSessionId={session.id} />}
       {showStatusBar && !compact && (
         <TerminalStatusBar
           sessionId={session.id}

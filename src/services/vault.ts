@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { clearPersistedAccountUiState } from "@/stores/persistedAccountUiState";
-import { ACCOUNT_CACHE_KEYS } from "./accountCacheKeys";
+const ACCOUNT_CACHE_KEYS: string[] = []; // offline edition: no server account cache
 import { VaultLockedError, VaultUnreadableError } from "./vaultErrors";
 
 /**
@@ -115,8 +115,6 @@ export async function lockVault(): Promise<void> {
   pendingKey = null;
   unlocked = false;
   await invoke("secrets_lock");
-  const { onSessionEnd } = await import("@/services/teamDataManager");
-  onSessionEnd();
 }
 
 export async function getVaultStatus(): Promise<{ exists: boolean; path: string }> {

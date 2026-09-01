@@ -5,7 +5,6 @@ import { Icon } from "@iconify/react";
 import { useAllConnections } from "@/hooks/useAllConnections";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useVaultStore } from "@/stores/vaultStore";
-import { useTeamStore } from "@/stores/teamStore";
 import { ConnectionAvatar } from "@/components/shared/ConnectionAvatar";
 import { parseQuickConnect, type QuickConnectIntent } from "@/services/quickConnect";
 import { launchHost, launchQuickConnect, launchLocalShell } from "@/services/launch";
@@ -33,7 +32,7 @@ type Row =
 
 function VaultBadge({ vaultId }: { vaultId: string | undefined }) {
   const vaults = useVaultStore((s) => s.vaults);
-  const teams = useTeamStore((s) => s.teams);
+  const teams: { id: string; name: string }[] = [];
   const effectiveId = vaultId ?? "personal";
   const vault = vaults.find((v) => v.id === effectiveId || v.teamId === effectiveId);
   const team = !vault ? teams.find((t) => t.id === effectiveId) : undefined;

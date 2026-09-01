@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/shallow";
 import { useSnippetStore } from "@/stores/snippetStore";
-import { useTeamStore } from "@/stores/teamStore";
 import { mergeSnippets } from "@/services/import-export/storeAccess";
 import type { Snippet } from "@/types";
+import { useTeamStore } from "@/stores/teamStore";
 
 export function useAllSnippets(): Snippet[] {
   const personal = useSnippetStore((s) => s.snippets);

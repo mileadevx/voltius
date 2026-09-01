@@ -1,9 +1,8 @@
 import { create } from "zustand";
 import type { Folder, FolderFormData } from "@/types";
 import * as api from "@/services/snippets";
-import { scheduleSync } from "@/services/sync";
 import { isServerMode } from "@/services/account";
-import { removeTeamVaultObject, saveTeamVaultObject } from "@/services/teamObjectPersistence";
+import { removeTeamVaultObject, saveTeamVaultObject , scheduleSync } from "@/services/teamObjectPersistence";
 import { classifyVaultTransition, migrateVaultObject } from "@/services/teamVaultMigration";
 import { isTeamVaultId, findTeamEntry, setTeamMapEntry, clearTeamMapEntry, upsertInTeamMap, applyVaultTransition, saveStampedTeamObject } from "@/stores/teamVaultMap";
 import { useTeamObjectPrefsStore } from "@/stores/teamObjectPrefsStore";

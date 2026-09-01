@@ -10,7 +10,6 @@ import { useUIStore } from "@/stores/uiStore";
 import { useVaultStore } from "@/stores/vaultStore";
 import { useLayoutStore } from "@/stores/layoutStore";
 import { useSyncPrefsStore } from "@/stores/syncPrefsStore";
-import { usePermissions } from "@/hooks/usePermission";
 import { useAccessibleVaultIds, useScopedVaultId } from "@/hooks/useAccessibleVaultIds";
 import { useDragSelection } from "@/hooks/useDragSelection";
 import { useListKeyNav } from "@/hooks/useListKeyNav";
@@ -46,8 +45,6 @@ import { SidePanelLayout } from "@/components/shared/SidePanelLayout";
 import { useEditPanel } from "@/hooks/useEditPanel";
 import { useSyncedFormKey } from "@/hooks/useSyncedFormKey";
 import { SnippetsToolbar } from "./SnippetsToolbar";
-import { CommunityBrowser } from "./community/CommunityBrowser";
-import { ShareSnippetModal } from "./community/ShareSnippetModal";
 import { SnippetCard } from "./SnippetCard";
 import { SnippetForm } from "./SnippetForm";
 import { FolderCard } from "@/components/folders/FolderCard";
@@ -67,6 +64,7 @@ import { FolderBreadcrumb } from "@/components/folders/FolderBreadcrumb";
 import { FolderEjectZone } from "@/components/folders/FolderEjectZone";
 import { cloneFolderTree, copyFolderSubtree } from "@/utils/folderCopy";
 import { moveFolderTreeToVault } from "@/utils/folderMove";
+import { usePermissions } from "@/hooks/usePermissions";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -339,10 +337,8 @@ export function SnippetsPage() {
   const activeSession = sessions.find((s) => s.id === activeSessionId);
   const activeConn = connections.find((c) => c.id === activeSession?.connectionId);
 
-  const [tab, setTab] = useState<"mine" | "community">("mine");
+  const [tab] = useState<"mine">("mine");
   const [search, setSearch] = useState("");
-  const [communitySearch, setCommunitySearch] = useState("");
-  const [sharing, setSharing] = useState<{ snippets: Snippet[]; packName?: string } | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>("name-asc");
   const [showAllRecent, setShowAllRecent] = useState(false);
 
@@ -600,7 +596,7 @@ export function SnippetsPage() {
         operation,
         targetVaultId: v.id,
         selected: { snippetIds: selectedSnippets.map((s) => s.id), snippetFolderIds: selectedSnippetFolderIds },
-        can: (permission, vaultId) => can(permission, vaultId),
+        can: (permission: string, vaultId: string) => can(permission as never, vaultId),
         connections: [],
         identities: [],
         keys: [],
@@ -933,7 +929,6 @@ export function SnippetsPage() {
       <SnippetCard
         key={s.id}
         snippet={s}
-        onShare={() => setSharing({ snippets: [s] })}
         folders={folders}
         isEditing={ep.isEditing(s)}
         isSelected={selectedIdSet.has(s.id)}
@@ -998,9 +993,9 @@ export function SnippetsPage() {
       {/* ── Toolbar ── */}
       <SnippetsToolbar
         tab={tab}
-        onTabChange={setTab}
-        search={tab === "community" ? communitySearch : search}
-        onSearchChange={tab === "community" ? setCommunitySearch : setSearch}
+        onTabChange={() => {}}
+        search={search}
+        onSearchChange={setSearch}
         sortMode={sortMode}
         onSortModeChange={setSortMode}
         layoutMode={layoutMode}
@@ -1009,12 +1004,6 @@ export function SnippetsPage() {
         onNewFolder={() => void handleCreateFolder()}
       />
 
-      {tab === "community" ? (
-        <div className="flex-1 min-h-0 px-9 pt-5 pb-9 flex flex-col">
-          <CommunityBrowser search={communitySearch} layout={layoutMode} onInstalled={() => setTab("mine")} />
-        </div>
-      ) : (
-      <>
 
       {/* ── Main content ── */}
       <DragSelectSurface
@@ -1132,7 +1121,6 @@ export function SnippetsPage() {
                         onMoveToVault={(vaultId) => void handleMoveFolderToVault(folder, vaultId)}
                         onCopyToVault={(vaultId) => void handleCopyFolderToVault(folder, vaultId)}
                         onExport={() => useUIStore.getState().openImportExport("export", { bulk: { snippets: snippets.filter((s) => s.folder_id === folder.id).map((s) => s.id) } })}
-                        onShare={() => setSharing({ snippets: snippets.filter((s) => s.folder_id === folder.id && !s.deleted_at), packName: folder.name })}
                         bulkContextMenuItems={selectedIdSet.size > 1 ? bulkContextMenuItems : undefined}
                       />
                     ))}
@@ -1210,20 +1198,11 @@ export function SnippetsPage() {
           ]}
         />
       )}
-      </>
-      )}
-    </SidePanelLayout>
+          </SidePanelLayout>
 
     <ClipboardPill navItem="snippets" />
 
     {/* ── Confirm folder delete ── */}
-    {sharing && (
-      <ShareSnippetModal
-        snippets={sharing.snippets}
-        packName={sharing.packName}
-        onClose={() => setSharing(null)}
-      />
-    )}
 
     {confirmDeleteFolder && (
       <ConfirmModal

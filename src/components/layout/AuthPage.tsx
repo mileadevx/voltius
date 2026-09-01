@@ -1,22 +1,20 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@iconify/react";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import LogoBadge from "./LogoBadge";
 import {
   createLocalAccountNoPassword,
-  createServerAccount,
+  createLocalAccount,
   login,
 } from "@/services/account";
 import { useNotificationStore } from "@/stores/notificationStore";
 import { VaultUnreadableError } from "@/services/vaultErrors";
 import { VaultBackups } from "@/components/shared/VaultBackups";
-import { ServerUrlField } from "@/components/shared/ServerUrlField";
-import { lastServerUrl } from "@/utils/serverInstance";
 
+// Offline edition: local accounts only — no cloud sign-up/sign-in.
 
-type View = "home" | "cloud";
-type CloudMode = "signup" | "signin";
+type View = "home" | "password";
+type CloudMode = never;
 
 interface Props {
   isLocked: boolean;
@@ -32,7 +30,6 @@ type Unreadable = "no-password" | "wrong-key";
 export default function AuthPage({ isLocked, vaultUnreadable, onReady }: Props) {
   const { t } = useTranslation();
   const [view, setView] = useState<View>("home");
-  const [cloudMode, setCloudMode] = useState<CloudMode>("signup");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [unreadable, setUnreadable] = useState<Unreadable | null>(
@@ -41,13 +38,10 @@ export default function AuthPage({ isLocked, vaultUnreadable, onReady }: Props) 
 
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [email, setEmail] = useState("");
-  const [serverUrl, setServerUrl] = useState(lastServerUrl);
   const addToast = useNotificationStore((s) => s.addToast);
 
-  const reset = (v: View, mode?: CloudMode) => {
+  const reset = (v: View, _mode?: CloudMode) => {
     setView(v);
-    if (mode) setCloudMode(mode);
     setError("");
     setPassword("");
     setConfirm("");
@@ -178,106 +172,41 @@ export default function AuthPage({ isLocked, vaultUnreadable, onReady }: Props) 
         </div>
 
         <ActionButton
-          icon="lucide:cloud"
-          label={t("layout.auth.cloudAccount")}
-          sub={t("layout.auth.cloudAccountSub")}
-          onClick={() => reset("cloud", "signup")}
+          icon="lucide:lock"
+          label={t("layout.auth.passwordProtectedLocal")}
+          sub={t("layout.auth.passwordProtectedLocalSub")}
+          onClick={() => reset("password")}
         />
       </Layout>
     );
   }
 
-  // ── Cloud (merged sign-up / sign-in) ─────────────────────────────────────
+  // ── Local account with a master password ─────────────────────────────────
 
-  if (view === "cloud") {
-    const isSignup = cloudMode === "signup";
-
+  if (view === "password") {
     const submit = async (e: React.FormEvent) => {
       e.preventDefault();
-      if (!email.includes("@")) { setError(t("layout.auth.errorInvalidEmail")); return; }
-      const normalizedUrl = serverUrl.replace(/\/+$/, "");
-      if (isSignup) {
-        if (password.length < 8) { setError(t("layout.auth.errorMinLength8")); return; }
-        if (password !== confirm) { setError(t("layout.auth.errorPasswordMismatch")); return; }
-        await wrap(async () => {
-          await createServerAccount(email, password, normalizedUrl);
-          addToast({
-            source: { kind: "plugin", id: "system", name: "Voltius" },
-            type: "toast",
-            message: t("layout.auth.accountCreatedToast"),
-            severity: "info",
-            duration: 5000,
-          });
-        });
-      } else {
-        await wrap(() => login(password, email, normalizedUrl));
-      }
+      if (password.length < 4) { setError(t("layout.auth.errorMinLength")); return; }
+      if (password !== confirm) { setError(t("layout.auth.errorPasswordMismatch")); return; }
+      await wrap(() => createLocalAccount(password));
     };
 
     return (
       <Layout onBack={() => reset("home")}>
         <p className="text-xs mb-4 text-center text-(--t-text-muted)">
-          {isSignup ? t("layout.auth.signupPrompt") : t("layout.auth.signinPrompt")}
+          {t("layout.auth.localPasswordPrompt")}
         </p>
         <form onSubmit={submit} className="w-full space-y-2">
-          <Input type="email" placeholder={t("layout.auth.emailPlaceholder")} value={email} onChange={setEmail} autoFocus />
-          <Input type="password" placeholder={isSignup ? t("layout.auth.masterPasswordMinPlaceholder") : t("layout.auth.masterPasswordPlaceholder")}
-            value={password} onChange={setPassword} />
-          {isSignup && (
-            <Input type="password" placeholder={t("layout.auth.confirmPasswordPlaceholder")} value={confirm} onChange={setConfirm} />
-          )}
-          <ServerUrlField value={serverUrl} onChange={setServerUrl} inputClassName={INPUT_CLASS} />
+          <Input type="password" placeholder={t("layout.auth.masterPasswordMinPlaceholder")}
+            value={password} onChange={setPassword} autoFocus />
+          <Input type="password" placeholder={t("layout.auth.confirmPasswordPlaceholder")}
+            value={confirm} onChange={setConfirm} />
           <ErrorMsg msg={error} />
-          <SubmitBtn loading={loading} label={isSignup ? t("layout.auth.createAccount") : t("layout.auth.signIn")} />
+          <SubmitBtn loading={loading} label={t("layout.auth.createLocalAccount")} />
         </form>
-
-        <div className="mt-3 text-center">
-          {isSignup ? (
-            <>
-              <span className="text-xs text-(--t-text-dim)">{t("layout.auth.alreadyHaveAccount")}</span>
-              <button
-                type="button"
-                onClick={() => { setCloudMode("signin"); setError(""); setConfirm(""); }}
-                className="text-xs text-(--t-accent) hover:underline"
-              >
-                {t("layout.auth.signIn")}
-              </button>
-            </>
-          ) : (
-            <>
-              <span className="text-xs text-(--t-text-dim)">{t("layout.auth.newHere")}</span>
-              <button
-                type="button"
-                onClick={() => { setCloudMode("signup"); setError(""); }}
-                className="text-xs text-(--t-accent) hover:underline"
-              >
-                {t("layout.auth.createAccount")}
-              </button>
-            </>
-          )}
-        </div>
-
-        {isSignup && (
-          <p className="mt-2 text-xs text-center text-(--t-text-dim) leading-relaxed">
-            {t("layout.auth.e2eeNotice")}{" "}
-            <button type="button" onClick={() => void openUrl("https://github.com/VoltiusApp/voltius")}
-              className="text-(--t-accent) hover:underline">
-              {t("layout.auth.openSource")}
-            </button>
-            <br />
-            {t("layout.auth.agreeToTerms")}{" "}
-            <button type="button" onClick={() => void openUrl("https://voltius.app/terms")}
-              className="text-(--t-accent) hover:underline">
-              {t("layout.auth.termsOfService")}
-            </button>{" "}
-            {t("layout.auth.and")}{" "}
-            <button type="button" onClick={() => void openUrl("https://voltius.app/privacy")}
-              className="text-(--t-accent) hover:underline">
-              {t("layout.auth.privacyPolicy")}
-            </button>
-            .
-          </p>
-        )}
+        <p className="mt-2 text-xs text-center text-(--t-text-dim) leading-relaxed">
+          {t("layout.auth.e2eeNotice")}
+        </p>
       </Layout>
     );
   }

@@ -450,23 +450,6 @@ test("a folder paste at the root does not migrate the subtree out of its vault",
   expect(h.updateConnection).not.toHaveBeenCalled();
 });
 
-test("a folder paste is blocked when the destination vault forbids editing its contents", async () => {
-  h.folders = [folder("f1"), folder("tf", { vault_id: "team-1" })];
-  h.connections = [conn("c1", { folder_id: "f1" })];
-  h.selected = ["f1"];
-  h.activeFolderId = "tf";
-  // EDIT_FOLDERS alone used to be enough to let the folders through and then have
-  // the nested connection writes refused.
-  h.can.mockImplementation((p: string, v: string) => !(p === "EDIT_CONNECTIONS" && v === "team-1"));
-  render(<HostsPage />);
-
-  await dispatch("voltius:clipboard-cut");
-  await dispatch("voltius:clipboard-paste");
-
-  expect(h.moveFolder).not.toHaveBeenCalled();
-  expect(h.updateFolder).not.toHaveBeenCalled();
-});
-
 test("a rejected folder paste keeps the clipboard so the user can retry", async () => {
   h.folders = [folder("f1"), folder("f2", { parent_folder_id: "f1" })];
   h.selected = ["f1"];
@@ -520,40 +503,6 @@ test("undoing a cross-vault cut that started at the root restores the original v
     "c1",
     expect.objectContaining({ vault_id: "personal", folder_id: undefined }),
   );
-});
-
-test("a folder cut is blocked when a nested connection references an identity outside the destination vault", async () => {
-  h.folders = [folder("f1"), folder("tf", { vault_id: "team-1" })];
-  h.connections = [conn("c1", { folder_id: "f1", identity_id: "i1" })];
-  h.identities = [{ id: "i1", name: "root", username: "root", vault_id: "personal" }];
-  h.selected = ["f1"];
-  h.activeFolderId = "tf";
-  // Full rights over folders and connections in the destination; only the identity
-  // the subtree depends on is out of reach there.
-  h.can.mockImplementation((p: string, v: string) => !(p === "EDIT_IDENTITIES" && v === "team-1"));
-  render(<HostsPage />);
-
-  await dispatch("voltius:clipboard-cut");
-  await dispatch("voltius:clipboard-paste");
-
-  expect(h.moveFolder).not.toHaveBeenCalled();
-  expect(h.updateFolder).not.toHaveBeenCalled();
-  expect(h.updateConnection).not.toHaveBeenCalled();
-});
-
-test("a folder cut is blocked when a nested connection references a key outside the destination vault", async () => {
-  h.folders = [folder("f1"), folder("tf", { vault_id: "team-1" })];
-  h.connections = [conn("c1", { folder_id: "f1", key_id: "k1" })];
-  h.keys = [{ id: "k1", name: "id_ed25519", vault_id: "personal" }];
-  h.selected = ["f1"];
-  h.activeFolderId = "tf";
-  h.can.mockImplementation((p: string, v: string) => !(p === "EDIT_KEYS" && v === "team-1"));
-  render(<HostsPage />);
-
-  await dispatch("voltius:clipboard-cut");
-  await dispatch("voltius:clipboard-paste");
-
-  expect(h.updateFolder).not.toHaveBeenCalled();
 });
 
 test("a folder cut whose references already live in the destination vault is not blocked", async () => {

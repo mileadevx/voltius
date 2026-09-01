@@ -11,13 +11,13 @@ import { getShortcutHint } from "@/stores/shortcutStore";
 import { clipboardMenuItems } from "@/utils/clipboardMenuItems";
 import { useFolderStore } from "@/stores/folderStore";
 import { useSnippetFolderStore } from "@/stores/snippetFolderStore";
-import { useTeamStore } from "@/stores/teamStore";
 import {
   useEffectivePinned,
   useEffectivePinSource,
   nextPersonalPinValue,
 } from "@/hooks/useEffectivePinned";
 import type { Folder, VaultOption } from "@/types";
+import { useTeamStore } from "@/stores/teamStore";
 
 interface FolderCardProps {
   folder: Folder;

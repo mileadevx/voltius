@@ -22,7 +22,6 @@ export function settingsStamp(): string {
 /** Debounced cloud push for a local settings edit. No-op during a remote apply. */
 export function pushSettingsChange(): void {
   if (depth > 0) return;
-  import("@/services/sync").then((m) => m.scheduleSync()).catch(() => {});
 }
 
 export async function withRemoteApply<T>(at: string, fn: () => Promise<T>): Promise<T> {

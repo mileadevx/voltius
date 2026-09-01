@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/shallow";
 import { useConnectionStore } from "@/stores/connectionStore";
-import { useTeamStore } from "@/stores/teamStore";
 import type { Connection } from "@/types";
+import { useTeamStore } from "@/stores/teamStore";
 
 /**
  * Returns personal connections + all in-memory team connections combined.

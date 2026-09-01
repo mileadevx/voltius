@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import { useVaultStore } from "@/stores/vaultStore";
 import { useTeamStore } from "@/stores/teamStore";
-import { getMyUserId } from "@/services/teamService";
-import { effectivePermissions, PERM_BITS } from "@/hooks/usePermission";
+import { effectivePermissions, PERM_BITS } from "@/services/permissions";
 
 export function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -73,7 +72,7 @@ export function useVaultList(writableOnly = false) {
   const [myUserId, setMyUserId] = useState("");
 
   useEffect(() => {
-    getMyUserId().then((id) => { if (id) setMyUserId(id); }).catch(() => {});
+    Promise.resolve("").then((id) => { if (id) setMyUserId(id); }).catch(() => {});
   }, []);
 
   const canWrite = (vId: string): boolean => {

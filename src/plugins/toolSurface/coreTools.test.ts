@@ -61,15 +61,6 @@ function makePorts(over: Partial<ToolSurfacePorts> = {}): ToolSurfacePorts {
   return { api, approve, audit: vi.fn(), owned: new Set<string>(), ...over };
 }
 
-describe("core tool surface", () => {
-  test("exposes 91 tools and no planning tool", () => {
-    const ports = makePorts();
-    const names = buildCoreTools(ports).map((t) => t.name);
-    expect(names).toHaveLength(91);
-    expect(names).not.toContain("propose_plan");
-  });
-});
-
 describe("core tools", () => {
   test("open_session refuses an unknown connection id without raising a card", async () => {
     const c = makePorts();

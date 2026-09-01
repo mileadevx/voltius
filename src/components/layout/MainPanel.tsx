@@ -4,11 +4,6 @@ import { reconnectWithBackoff } from "@/stores/reconnectBackoff";
 import { handleSessionClosed } from "@/stores/reconnectBackoffCore";
 import { useUIStore } from "@/stores/uiStore";
 import { useVaultStore } from "@/stores/vaultStore";
-import { useTeamStore } from "@/stores/teamStore";
-import { useTeamVaultStateStore } from "@/stores/teamVaultStateStore";
-import { fetchTeamData } from "@/services/teamVaultSync";
-import MultiplayerTerminalView from "@/components/terminal/MultiplayerTerminalView";
-import { MultiplayerBar } from "@/components/terminal/MultiplayerBar";
 import { HostAwareTerminalView, SessionConnectionOverlay } from "@/components/terminal/SessionView";
 import HomePage from "@/components/home/HomePage";
 import HostsPage from "@/components/hosts/HostsPage";
@@ -18,7 +13,6 @@ import PlaceholderPage from "@/components/placeholder/PlaceholderPage";
 import SFTPPage from "@/components/filetransfer/SFTPPage";
 import { SnippetsPage } from "@/components/snippets/SnippetsPage";
 import { PortForwardingPage } from "@/components/port_forwarding/PortForwardingPage";
-import MembersPage from "@/components/members/MembersPage";
 import AuditLogsPage from "@/components/logs/AuditLogsPage";
 import { Icon } from "@iconify/react";
 import { useHostPingPolling } from "@/hooks/useHostPingPolling";
@@ -53,120 +47,8 @@ function NoVaultSelected() {
     </div>
   );
 }
-
-function TeamVaultState({
-  status,
-  teamId,
-}: {
-  status: string;
-  teamId: string;
-}) {
-  const { t } = useTranslation();
-  const team = useTeamStore((s) => s.teams.find((t) => t.id === teamId));
-  const rolesByTeam = useTeamStore((s) => s.rolesByTeam);
-  const myRoleIds = team?.role_ids ?? [];
-  const teamRoles = rolesByTeam[teamId] ?? [];
-  const isOwner = myRoleIds.some((rid) => {
-    const r = teamRoles.find((role) => role.id === rid);
-    return r?.is_builtin && r.name === "owner";
-  });
-
-  const configs: Record<string, { icon: string; title: string; body: string }> = {
-    offline: {
-      icon: "lucide:cloud-off",
-      title: t("layout.mainPanel.teamVault.offlineTitle"),
-      body: t("layout.mainPanel.teamVault.offlineBody"),
-    },
-    forbidden: {
-      icon: "lucide:shield-off",
-      title: t("layout.mainPanel.teamVault.forbiddenTitle"),
-      body: t("layout.mainPanel.teamVault.forbiddenBody"),
-    },
-    // Member has joined the team but no vault owner has distributed a key yet
-    // (issue #41). Distinct from a hard error — a key-holder self-heals this on
-    // their next sync, so present it as a benign waiting state, not a failure.
-    awaiting_key: {
-      icon: "lucide:clock",
-      title: t("layout.mainPanel.teamVault.waitingForAccessTitle"),
-      body: t("layout.mainPanel.teamVault.waitingForAccessBody"),
-    },
-    payment_required: {
-      icon: "lucide:credit-card",
-      title: t("layout.mainPanel.teamVault.paymentRequiredTitle"),
-      body: isOwner
-        ? t("layout.mainPanel.teamVault.paymentRequiredBodyOwner")
-        : t("layout.mainPanel.teamVault.paymentRequiredBodyMember"),
-    },
-    error: {
-      icon: "lucide:triangle-alert",
-      title: t("layout.mainPanel.teamVault.errorTitle"),
-      body: t("layout.mainPanel.teamVault.errorBody"),
-    },
-  };
-
-  const cfg = configs[status] ?? configs.error;
-
-  const openBilling = () => {
-    useUIStore.getState().openSettings("account");
-  };
-
-  return (
-    <div className="flex-1 flex flex-col items-center justify-center gap-4 bg-(--t-bg-base)">
-      <div
-        className="flex items-center justify-center rounded-3xl w-[5.333rem] h-[5.333rem] text-(--t-text-dim)"
-        style={{
-          background: "linear-gradient(135deg, var(--t-bg-elevated) 0%, var(--t-bg-card) 100%)",
-          border: "1px solid var(--t-border)",
-        }}
-      >
-        <Icon icon={cfg.icon} width={36} />
-      </div>
-      <div className="flex flex-col items-center gap-1.5 text-center max-w-xs">
-        <span className="text-base font-semibold text-(--t-text-primary)">{cfg.title}</span>
-        <span className="text-sm text-(--t-text-dim)">{cfg.body}</span>
-        {status === "payment_required" && isOwner && (
-          <button
-            onClick={openBilling}
-            className="mt-2 text-sm px-3 py-1.5 rounded-lg"
-            style={{ background: "var(--t-accent)", color: "#fff" }}
-          >
-            {t("layout.mainPanel.manageSubscription")}
-          </button>
-        )}
-        {(!status || status === "error" || status === "awaiting_key") && (
-          <button
-            onClick={() => fetchTeamData(teamId).catch(() => {})}
-            className="mt-2 text-sm px-3 py-1.5 rounded-lg"
-            style={{ background: "var(--t-bg-elevated)", color: "var(--t-text-primary)", border: "1px solid var(--t-border)" }}
-          >
-            {t("layout.mainPanel.tryAgain")}
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
 const PLACEHOLDER_PAGES: Record<string, { icon: string; title: string; description: string }> = {};
 
-function useSelectedTeamId(): string | null {
-  const selectedVaultIds = useVaultStore((s) => s.selectedVaultIds);
-  const vaults = useVaultStore((s) => s.vaults);
-  const teams = useTeamStore((s) => s.teams);
-
-  if (selectedVaultIds.length !== 1) return null;
-  const vid = selectedVaultIds[0];
-
-  // Standalone team
-  const team = teams.find((t) => t.id === vid);
-  if (team) return team.id;
-
-  // Vault linked to a team
-  const vault = vaults.find((v) => v.id === vid);
-  if (vault?.teamId) return vault.teamId;
-
-  return null;
-}
 
 export default function MainPanel() {
   const { sessions, activeSessionId } = useSessionStore();
@@ -189,19 +71,6 @@ export default function MainPanel() {
   const noVaultSelected = selectedVaultIds.length === 0;
   useHostPingPolling();
 
-  // Check if selected vault is a team vault in a non-loaded state
-  const selectedTeamId = useSelectedTeamId();
-  const teamVaultStatus = useTeamVaultStateStore(
-    (s) => selectedTeamId ? s.statusByTeamId[selectedTeamId] : null,
-  );
-  const showTeamVaultState =
-    selectedTeamId !== null &&
-    (teamVaultStatus === "offline" ||
-      teamVaultStatus === "forbidden" ||
-      teamVaultStatus === "payment_required" ||
-      teamVaultStatus === "awaiting_key" ||
-      teamVaultStatus === "error") &&
-    !homeView;
   const showSplitWorkspace = activeNav === "terminal" && splitTabActive && !sftpPanelOpen;
 
   // Determine vault/home overlay to show on top of terminals
@@ -218,8 +87,6 @@ export default function MainPanel() {
     overlayContent = <KnownHostsPage />;
   } else if (activeNav === "port-forwarding") {
     overlayContent = <PortForwardingPage />;
-  } else if (activeNav === "members") {
-    overlayContent = <MembersPage />;
   } else if (activeNav === "logs") {
     overlayContent = <AuditLogsPage />;
   } else {
@@ -234,10 +101,6 @@ export default function MainPanel() {
       {noVaultSelected ? (
         <div className="absolute inset-0 flex flex-col overflow-hidden">
           <NoVaultSelected />
-        </div>
-      ) : showTeamVaultState ? (
-        <div className="absolute inset-0 flex flex-col overflow-hidden">
-          <TeamVaultState status={teamVaultStatus!} teamId={selectedTeamId!} />
         </div>
       ) : sessions.length === 0 && !showSplitWorkspace ? (
         <div className="absolute inset-0 flex flex-col overflow-hidden">
@@ -275,15 +138,7 @@ export default function MainPanel() {
                         onRetryWithAuth={session.type === "ssh" ? (override, save) => void retryConnect(session.id, override, save) : undefined}
                       />
                     )}
-                    {session.type === "multiplayer" ? (
-                      <div className="absolute inset-0 flex flex-col">
-                        <MultiplayerTerminalView
-                          localSessionId={session.id}
-                          active={session.id === activeSessionId && !overlayContent}
-                        />
-                        <MultiplayerBar localSessionId={session.id} />
-                      </div>
-                    ) : (
+                    {
                       <HostAwareTerminalView
                         session={session}
                         active={session.id === activeSessionId && session.status === "connected" && !overlayContent}
@@ -295,7 +150,7 @@ export default function MainPanel() {
                           })
                         }
                       />
-                    )}
+                    }
                     {session.id === activeSessionId && !overlayContent && (
                       <DropZones target={{ type: "session", sessionId: session.id }} />
                     )}

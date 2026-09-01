@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import type { AuditLog } from "@/services/auditService";
 import { AuditEventRow } from "./AuditEventRow";
+import type { AuditLog } from "@/services/auditTypes";
 
 interface Props {
   logs: AuditLog[];

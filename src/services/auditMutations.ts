@@ -1,5 +1,3 @@
-import { auditContextForVaultId } from "@/services/auditContextResolver";
-import { reportAuditClientEvent } from "@/services/auditReporter";
 
 export type AuditObjectType = "connection" | "identity" | "key" | "snippet" | "folder" | "port_forward";
 export type AuditMutation = "created" | "updated" | "deleted";
@@ -11,18 +9,9 @@ interface AuditMutationTarget {
 }
 
 export function reportAuditMutation(
-  objectType: AuditObjectType,
-  mutation: AuditMutation,
-  target: AuditMutationTarget,
-  metadata?: Record<string, unknown>,
+  _objectType: AuditObjectType,
+  _mutation: AuditMutation,
+  _target: AuditMutationTarget,
+  _metadata?: Record<string, unknown>,
 ): void {
-  const context = auditContextForVaultId(target.vault_id);
-  const vaultId = context.kind === "team" ? context.vaultId : context.vaultId;
-  reportAuditClientEvent(context, `${objectType}.${mutation}`, {
-    vault_id: vaultId,
-    target_type: objectType,
-    target_id: target.id,
-    target_name: target.name ?? target.id,
-    metadata,
-  });
 }

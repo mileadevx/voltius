@@ -16,7 +16,6 @@ const RESOURCES_DIR = path.join(ROOT, "src-tauri/resources/plugins");
 // installedMeta and the runtime registry key on — see buildCatalogFragment below.
 export const FIRST_PARTY_PLUGIN_IDS = [
   "ssh-config",
-  "gist-sync",
   "monitoring",
   "docker",
   "process-manager",
@@ -30,7 +29,6 @@ const GITHUB_REPO = process.env.GITHUB_REPOSITORY || "VoltiusApp/voltius";
 
 const PLUGIN_TAGS = {
   "ssh-config": ["sync", "ssh"],
-  "gist-sync": ["sync", "github"],
   monitoring: ["monitoring", "metrics"],
   docker: ["docker", "containers"],
   "process-manager": ["system", "processes"],

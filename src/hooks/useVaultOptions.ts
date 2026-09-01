@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { useVaultStore } from "@/stores/vaultStore";
-import { useTeamStore } from "@/stores/teamStore";
 import type { VaultOption } from "@/types";
 
 /**
@@ -13,7 +12,7 @@ import type { VaultOption } from "@/types";
  */
 export function useVaultOptions({ includeUnlinkedTeams = true } = {}): VaultOption[] {
   const vaults = useVaultStore((s) => s.vaults);
-  const teams = useTeamStore((s) => s.teams);
+  const teams: { id: string; name: string }[] = [];
 
   return useMemo(() => {
     const linkedTeamIds = new Set(vaults.map((v) => v.teamId).filter(Boolean));

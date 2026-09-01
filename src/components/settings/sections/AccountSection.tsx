@@ -1,101 +1,18 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
-import { getAccountMode, getCurrentUserEmail, getMe, setMasterPassword, logout, lockVaultSession } from "@/services/account";
+import { getAccountMode, setMasterPassword, lockVaultSession } from "@/services/account";
 import { resetVault } from "@/services/vault";
 import { useSecurityStore } from "@/stores/securityStore";
-import { ActionItem, FormButtons, SettingsInput } from "./shared";
+import { ActionItem, SettingsInput } from "./shared";
 import { VaultBackups } from "@/components/shared/VaultBackups";
-import { useSubscriptionStore } from "@/stores/subscriptionStore";
-import { openPortal } from "@/utils/billing";
-import { openBillingCheckout } from "@/services/billingCheckout";
-import { claimHandle, updateInvitePreferences, HandleClaimError } from "@/services/teamService";
 import { FormSelect } from "@/components/shared/FormSelect";
-import { Toggle } from "@/components/shared/Toggle";
-import { useCopyHandle } from "@/hooks/useCopyHandle";
 import { canLockVault } from "@/utils/accountMode";
 import { sessionTimeoutOptions, sessionTimeoutValue } from "@/utils/sessionTimeout";
-import EditEmailModal from "./EditEmailModal";
-import ChangeMasterPasswordModal from "./ChangeMasterPasswordModal";
+
+// Offline edition: local account only — no email, handle, plans or portal.
 
 type AccountStep = "idle" | "set-password" | "loading" | "confirm-wipe";
-
-/**
- * Shared idle → editing → submitting → error cycle behind the handle-claim
- * row below.
- */
-function useEditableField(
-  save: (value: string) => Promise<void>,
-  onSaved: (value: string) => void,
-) {
-  const [editing, setEditing] = useState(false);
-  const [input, setInput] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const start = (initial: string) => {
-    setInput(initial);
-    setError("");
-    setEditing(true);
-  };
-  const cancel = () => {
-    setEditing(false);
-    setError("");
-  };
-  const submit = async (validate?: (value: string) => string | null) => {
-    const trimmed = input.trim();
-    const validationError = validate?.(trimmed);
-    if (validationError) {
-      setError(validationError);
-      return;
-    }
-    setLoading(true);
-    setError("");
-    try {
-      await save(trimmed);
-      onSaved(trimmed);
-      setEditing(false);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return { editing, input, setInput, error, loading, start, cancel, submit };
-}
-
-const PLAN_FEATURES = [
-  { id: "localVault",       free: true,  pro: true,  teams: true,  business: true  },
-  { id: "auditLogs",        free: true,  pro: true,  teams: true,  business: true  },
-  { id: "gistSync",         free: true,  pro: true,  teams: true,  business: true  },
-  { id: "realtimeSync",     free: false, pro: true,  teams: true,  business: true  },
-  { id: "unlimitedVaults",  free: false, pro: true,  teams: true,  business: true  },
-  { id: "terminalSharing",  free: false, pro: true,  teams: true,  business: true  },
-  { id: "teamVaults",       free: false, pro: false, teams: true,  business: true  },
-  { id: "teamSharing",      free: false, pro: false, teams: true,  business: true  },
-  { id: "customRoles",      free: false, pro: false, teams: false, business: true  },
-];
-
-async function openCheckout(plan: "pro" | "teams") {
-  await openBillingCheckout(plan);
-}
-
-/** Maps claimHandle's status-carrying error to the copy the server's per-status
- *  contract calls for — each status needs a distinct next step, not one generic message.
- *  403 is the server's only refusal here that the user can act on themselves. */
-function mapHandleClaimError(e: unknown, t: (key: string) => string): Error {
-  if (e instanceof HandleClaimError) {
-    const key =
-      e.status === 403 ? "settings.account.handle.errorEmailNotVerified" :
-      e.status === 409 ? "settings.account.handle.errorTaken" :
-      e.status === 422 ? "settings.account.handle.errorInvalid" :
-      e.status === 429 ? "settings.account.handle.errorCooldown" :
-      "settings.account.handle.errorGeneric";
-    return new Error(t(key));
-  }
-  return e instanceof Error ? e : new Error(String(e));
-}
 
 export default function AccountSection() {
   const { t } = useTranslation();
@@ -103,78 +20,28 @@ export default function AccountSection() {
   const [step, setStep] = useState<AccountStep>("idle");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [currentEmail, setCurrentEmail] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [showEditEmail, setShowEditEmail] = useState(false);
-  const [showChangePassword, setShowChangePassword] = useState(false);
-  const [handle, setHandle] = useState<string | null>(null);
-  const [handleIsCustom, setHandleIsCustom] = useState(false);
-  // `null` until /auth/me answers — the claim control renders in neither state
-  // until then, so a verified user never sees the "verify your email" row flash.
-  const [emailVerified, setEmailVerified] = useState<boolean | null>(null);
-  const [allowStrangerInvites, setAllowStrangerInvites] = useState(true);
-  const [strangerInvitesError, setStrangerInvitesError] = useState("");
-  const [strangerInvitesLoading, setStrangerInvitesLoading] = useState(false);
+
   const sessionTimeoutMinutes = useSecurityStore((s) => s.sessionTimeoutMinutes);
   const setSessionTimeoutMinutes = useSecurityStore((s) => s.setSessionTimeoutMinutes);
 
-  const handleField = useEditableField(
-    async (value) => {
-      try {
-        await claimHandle(value);
-      } catch (e) {
-        throw mapHandleClaimError(e, t);
-      }
-    },
-    (value) => { setHandle(value); setHandleIsCustom(true); },
-  );
-  const { copied: handleCopied, copy: handleCopyHandle } = useCopyHandle(handle);
-
-  const toggleStrangerInvites = async (next: boolean) => {
-    setStrangerInvitesLoading(true); // blocks the switch until this round trip resolves — a second click mid-flight can't race the first
-    setAllowStrangerInvites(next);
-    setStrangerInvitesError("");
-    try {
-      await updateInvitePreferences(next);
-    } catch (e) {
-      setAllowStrangerInvites(!next); // revert — the toggle can't silently drift from the server's stored value
-      setStrangerInvitesError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setStrangerInvitesLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    getAccountMode().then(setMode).catch(() => setMode(null));
-    getCurrentUserEmail().then(setCurrentEmail).catch(() => {});
-    getMe().then((me) => {
-      if (!me) return;
-      if (me.handle) setHandle(me.handle);
-      setHandleIsCustom(!!me.handle_is_custom);
-      setEmailVerified(!!me.email_verified);
-      if (typeof me.allow_stranger_invites === "boolean") setAllowStrangerInvites(me.allow_stranger_invites);
-    }).catch(() => {});
-    setStep("idle");
-    setError("");
-    setSuccess("");
-  }, []);
+  useEffect(() => { getAccountMode().then(setMode).catch(() => setMode(null)); }, []);
 
   const reset = () => {
     setStep("idle");
-    setError("");
-    setSuccess("");
     setPassword("");
     setConfirm("");
+    setError("");
+    setSuccess("");
   };
 
-  const wrap = async (fn: () => Promise<void>, successMsg: string) => {
+  const wrap = async (fn: () => Promise<void>, okMessage: string) => {
     setStep("loading");
     setError("");
     try {
       await fn();
-      setSuccess(successMsg);
-      setMode(await getAccountMode());
+      setSuccess(okMessage);
       setStep("idle");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -200,11 +67,10 @@ export default function AccountSection() {
   const modeLabel =
     mode === "local-nopassword" ? t("settings.account.mode.localNoPassword") :
     mode === "local" ? t("settings.account.mode.local") :
-    mode === "server" ? t("settings.account.mode.server") : t("settings.account.mode.unknown");
+    t("settings.account.mode.unknown");
 
   const modeIcon =
-    mode === "local-nopassword" ? "lucide:key-round" :
-    mode === "local" ? "lucide:lock" : "lucide:cloud";
+    mode === "local-nopassword" ? "lucide:key-round" : "lucide:lock";
 
   const lockable = canLockVault(mode);
   const timeoutSelectValue = sessionTimeoutValue(sessionTimeoutMinutes);
@@ -225,87 +91,6 @@ export default function AccountSection() {
           </div>
         </div>
       </div>
-
-      {mode === "server" && (
-        <div>
-          <h3 className="text-xs font-bold uppercase tracking-widest mb-3 text-(--t-text-dim)">
-            {t("settings.account.handle.title")}
-          </h3>
-          <div className="rounded-lg px-4 py-3 space-y-2 bg-(--t-bg-elevated) border border-(--t-border)">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-(--t-text-primary)">
-                {handle ? `@${handle}` : "—"}
-              </span>
-              <button
-                type="button"
-                onClick={handleCopyHandle}
-                className="text-xs px-2 py-1 rounded-md flex items-center gap-1 text-(--t-text-dim) hover:text-(--t-text-primary) transition-colors"
-              >
-                <Icon icon={handleCopied ? "lucide:check" : "lucide:copy"} width={12} />
-                {handleCopied ? t("settings.account.handle.copied") : t("settings.account.handle.copy")}
-              </button>
-            </div>
-
-            {emailVerified === null ? null : handleField.editing ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleField.submit((value) => (value ? null : t("settings.account.handle.errorInvalid")));
-                }}
-                className="space-y-2"
-              >
-                <SettingsInput
-                  placeholder={t("settings.account.handle.placeholder")}
-                  value={handleField.input}
-                  onChange={handleField.setInput}
-                  autoFocus
-                  aria-label={t("settings.account.handle.inputLabel")}
-                />
-                {handleField.error && <p className="text-xs text-(--t-status-error)">{handleField.error}</p>}
-                <FormButtons
-                  onCancel={handleField.cancel}
-                  submitLabel={t("settings.account.handle.save")}
-                  submitting={handleField.loading}
-                />
-              </form>
-            ) : (
-              <div>
-                {/* Disabled with the reason rather than hidden: hiding the
-                    control is what made the old tier gate unreadable. */}
-                <button
-                  type="button"
-                  disabled={!emailVerified}
-                  onClick={() => handleField.start(handleIsCustom ? (handle ?? "") : "")}
-                  className="text-xs px-2.5 py-1 rounded-md font-medium bg-(--t-accent) text-white hover:opacity-85 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50"
-                >
-                  {handleIsCustom ? t("settings.account.handle.change") : t("settings.account.handle.choose")}
-                </button>
-                <p className="text-xs mt-1.5 text-(--t-text-dim)">{t("settings.account.handle.chooseSub")}</p>
-                <p className="text-xs mt-0.5 text-(--t-text-muted)">{t("settings.account.handle.generatedNote")}</p>
-                {!emailVerified && (
-                  <p className="text-xs mt-1.5 text-(--t-status-error)">{t("settings.account.handle.unverified")}</p>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="mt-2 rounded-lg px-4 py-3 flex items-center justify-between gap-4 bg-(--t-bg-elevated) border border-(--t-border)">
-            <div>
-              <p className="text-sm font-medium text-(--t-text-primary)">{t("settings.account.strangerInvites.label")}</p>
-              <p className="text-xs mt-0.5 text-(--t-text-dim)">{t("settings.account.strangerInvites.desc")}</p>
-              {strangerInvitesError && <p className="text-xs mt-1 text-(--t-status-error)">{strangerInvitesError}</p>}
-            </div>
-            <Toggle
-              checked={allowStrangerInvites}
-              onChange={toggleStrangerInvites}
-              disabled={strangerInvitesLoading}
-              aria-label={t("settings.account.strangerInvites.label")}
-            />
-          </div>
-        </div>
-      )}
-
-      {mode === "server" && <PlansSection />}
 
       <div>
         <h3 className="text-xs font-bold uppercase tracking-widest mb-3 text-(--t-text-dim)">
@@ -343,22 +128,6 @@ export default function AccountSection() {
 
       {step === "idle" && (
         <div className="space-y-2">
-          {mode === "server" && currentEmail && (
-            <ActionItem
-              icon="lucide:mail"
-              label={t("settings.account.email")}
-              sub={currentEmail}
-              onClick={() => setShowEditEmail(true)}
-            />
-          )}
-          {mode === "server" && (
-            <ActionItem
-              icon="lucide:key-round"
-              label={t("settings.account.changeMasterPassword.label")}
-              sub={t("settings.account.changeMasterPassword.sub")}
-              onClick={() => setShowChangePassword(true)}
-            />
-          )}
           {mode === "local-nopassword" && (
             <ActionItem
               icon="lucide:lock"
@@ -378,20 +147,6 @@ export default function AccountSection() {
               onClick={() => {
                 setError("");
                 lockVaultSession()
-                  .then(() => window.location.reload())
-                  .catch((e) => setError(e instanceof Error ? e.message : String(e)));
-              }}
-            />
-          )}
-          {mode === "server" && (
-            <ActionItem
-              icon="lucide:log-out"
-              label={t("settings.account.signOut.label")}
-              sub={t("settings.account.signOut.sub")}
-              danger
-              onClick={() => {
-                setError("");
-                logout()
                   .then(() => window.location.reload())
                   .catch((e) => setError(e instanceof Error ? e.message : String(e)));
               }}
@@ -417,20 +172,6 @@ export default function AccountSection() {
           </p>
           <VaultBackups currentReadable />
         </div>
-      )}
-
-      {showEditEmail && currentEmail && (
-        <EditEmailModal
-          currentEmail={currentEmail}
-          onClose={() => {
-            setShowEditEmail(false);
-            getCurrentUserEmail().then(setCurrentEmail).catch(() => {});
-          }}
-        />
-      )}
-
-      {showChangePassword && (
-        <ChangeMasterPasswordModal onClose={() => setShowChangePassword(false)} />
       )}
 
       {step === "confirm-wipe" && (
@@ -482,151 +223,26 @@ export default function AccountSection() {
             placeholder={t("settings.account.setPassword.confirmPlaceholder")}
             value={confirm}
             onChange={setConfirm}
+            autoFocus={false}
           />
-          <FormButtons onCancel={reset} submitLabel={t("settings.account.setPassword.submit")} />
+          <div className="flex gap-2 pt-1">
+            <button
+              type="button"
+              className="flex-1 text-xs px-3 py-1.5 rounded-sm bg-(--t-bg-elevated) text-(--t-text-muted) hover:text-(--t-text-base) transition-colors"
+              onClick={reset}
+            >
+              {t("settings.shared.cancel")}
+            </button>
+            <button
+              type="submit"
+              disabled={false}
+              className="flex-1 text-xs px-3 py-1.5 rounded-sm bg-(--t-accent) text-white hover:opacity-90 transition-opacity font-medium"
+            >
+              {t("settings.account.setPassword.submit")}
+            </button>
+          </div>
         </form>
       )}
-
-      {step === "loading" && (
-        <div className="flex items-center gap-2 px-1">
-          <Icon icon="lucide:loader-circle" width={14} className="animate-spin text-(--t-accent)" />
-          <span className="text-sm text-(--t-text-muted)">{t("settings.account.loading")}</span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Plans section ────────────────────────────────────────────────────────────
-
-function formatPlanDate(date: Date | null): string | null {
-  if (!date) return null;
-  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(date);
-}
-
-function PlansSection() {
-  const { t } = useTranslation();
-  const { tier, trialEndsAt, isTrialActive, isPro, isTeams, isBusiness, usedSeats, totalSeats, subscriptionStatus, subscriptionCancelled, renewsAt, endsAt } = useSubscriptionStore();
-
-  const daysLeft = trialEndsAt
-    ? Math.max(0, Math.ceil((trialEndsAt.getTime() - Date.now()) / 86_400_000))
-    : 0;
-
-  const badgeLabel =
-    isBusiness ? t("settings.account.plan.badge.business") :
-    isTeams ? t("settings.account.plan.badge.teams") :
-    isTrialActive ? t("settings.account.plan.badge.proTrial", { daysLeft }) :
-    tier === "pro" ? t("settings.account.plan.badge.pro") : t("settings.account.plan.badge.free");
-
-  const isPaidPro = isPro && !isTrialActive;
-
-  const badgeColor = isPro ? "#f59e0b" : "var(--t-text-muted)";
-  const renewalDate = formatPlanDate(renewsAt);
-  const cancellationDate = formatPlanDate(endsAt ?? renewsAt);
-
-  return (
-    <div>
-      <h3 className="text-xs font-bold uppercase tracking-widest mb-3 text-(--t-text-dim)">
-        {t("settings.account.plan.title")}
-      </h3>
-
-      <div className="rounded-lg px-4 py-3 bg-(--t-bg-elevated) border border-(--t-border) space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Icon
-              icon={isPro ? "lucide:crown" : "lucide:circle-fading-arrow-up"}
-              width={14}
-              style={{ color: badgeColor }}
-            />
-            <span className="text-sm font-medium text-(--t-text-primary)">{badgeLabel}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            {isPaidPro && (
-              <button
-                onClick={() => openPortal()}
-                className="text-xs text-(--t-text-dim) hover:text-(--t-text-primary) transition-colors"
-              >
-                {t("settings.account.plan.manageBilling")}
-              </button>
-            )}
-          </div>
-        </div>
-
-        {isPaidPro && (
-          <div className="rounded-md px-3 py-2 bg-(--t-bg-input) text-xs text-(--t-text-muted)">
-            {subscriptionCancelled ? (
-              <span>
-                {cancellationDate
-                  ? t("settings.account.plan.subscription.cancelled", { date: cancellationDate })
-                  : t("settings.account.plan.subscription.cancelledNoPeriod")}
-              </span>
-            ) : subscriptionStatus === "active" && renewalDate ? (
-              <span>{t("settings.account.plan.subscription.renews", { date: renewalDate })}</span>
-            ) : (
-              <span>{t("settings.account.plan.subscription.active")}</span>
-            )}
-          </div>
-        )}
-
-        {isTeams && totalSeats != null && (
-          <div className="flex items-center justify-between text-xs py-0.5">
-            <span style={{ color: "var(--t-text-secondary)" }}>{t("settings.account.plan.seats")}</span>
-            <span style={{ color: "var(--t-text-primary)", fontVariantNumeric: "tabular-nums" }}>
-              {t("settings.account.plan.seatsUsed", { used: usedSeats ?? "…", total: totalSeats })}
-            </span>
-          </div>
-        )}
-
-        {!isPro && (
-          <div className="flex items-center justify-between gap-3 rounded-md px-3 py-2 bg-(--t-bg-input)">
-            <p className="text-xs text-(--t-text-muted)">{t("settings.account.plan.upgradeToPro")}</p>
-            <button
-              onClick={() => openCheckout("pro")}
-              className="text-xs px-2.5 py-1 rounded-md font-medium shrink-0 bg-(--t-accent) text-white hover:opacity-85 transition-opacity"
-            >
-              {t("settings.account.plan.upgrade")}
-            </button>
-          </div>
-        )}
-
-        {isPro && !isTeams && (
-          <div className="flex items-center justify-between gap-3 rounded-md px-3 py-2 bg-(--t-bg-input)">
-            <p className="text-xs text-(--t-text-muted)">{t("settings.account.plan.upgradeToTeams")}</p>
-            <button
-              onClick={() => openCheckout("teams")}
-              className="text-xs px-2.5 py-1 rounded-md font-medium shrink-0 bg-(--t-bg-elevated) text-(--t-text-primary) hover:opacity-85 transition-opacity border border-(--t-border)"
-            >
-              {t("settings.account.plan.teamsButton")}
-            </button>
-          </div>
-        )}
-
-        {/* Feature comparison */}
-        <div className="border-t border-(--t-border) pt-3 space-y-1.5">
-          {PLAN_FEATURES.map(({ id, free, pro, teams: teamsFlag, business }) => {
-            const active = isBusiness ? business : isTeams ? teamsFlag : isPro ? pro : free;
-            return (
-              <div key={id} className="flex items-center justify-between">
-                <span className="text-xs" style={{ color: active ? "var(--t-text-primary)" : "var(--t-text-muted)" }}>
-                  {t(`settings.account.plan.feature.${id}`)}
-                </span>
-                <Icon
-                  icon={active ? "lucide:check" : "lucide:minus"}
-                  width={12}
-                  style={{ color: active ? "var(--t-status-connected)" : "var(--t-text-dim)" }}
-                />
-              </div>
-            );
-          })}
-        </div>
-
-        <button
-          onClick={() => openPortal()}
-          className="text-xs w-full text-center text-(--t-text-dim) hover:text-(--t-text-primary) transition-colors pt-1"
-        >
-          {t("settings.account.plan.viewAllPlans")}
-        </button>
-      </div>
     </div>
   );
 }

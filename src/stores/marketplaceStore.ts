@@ -1,12 +1,10 @@
 import { create } from "zustand";
-import i18n from "@/i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { loadPlugin, unloadPlugin, getLoadedPlugins } from "@/plugins/runtime";
 import { importPluginModule, pluginRegisterOf, injectPluginStyle, type PluginModule } from "@/plugins/importPluginModule";
 import type { PluginManifest } from "@/plugins/api";
 import { usePluginRegistryStore } from "@/stores/pluginRegistryStore";
-import { appFetch } from "@/services/http";
 import { resolveVerifiedHash } from "@/plugins/integrity";
 import { assertValidPluginId } from "@/plugins/pluginId";
 import { PluginInstallInProgressError } from "@/plugins/installErrors";
@@ -263,18 +261,10 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
     });
   },
 
-  async addSource(url: string) {
-    const res = await appFetch(url);
-    if (!res.ok) throw new Error(i18n.t("common.error.failedToFetchSource", { status: res.status }));
-    const data = await res.json() as { id?: string; name?: string };
-    const id = data.id ?? url.replace(/[^a-z0-9]/gi, "-").toLowerCase();
-    const name = data.name ?? id;
-    set((s) => ({
-      sources: s.sources.find((src) => src.id === id)
-        ? s.sources
-        : [...s.sources, { id, name, url, enabled: true, deletable: true }],
-    }));
-    await writeSources(get().sources);
+  async addSource(_url: string) {
+    // Offline edition: remote plugin sources are removed — only the seeded
+    // first-party plugins and already-installed plugins exist.
+    throw new Error("Remote plugin sources are not available in this edition");
   },
 
   async removeSource(id: string) {
@@ -295,26 +285,8 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
   catalogError: null,
 
   async fetchCatalog() {
-    const { sources } = get();
-    set({ catalogLoading: true, catalogError: null });
-    const results: MarketplacePlugin[] = [];
-    for (const source of sources.filter((s) => s.enabled)) {
-      try {
-        const res = await appFetch(source.url);
-        if (!res.ok) continue;
-        const data = await res.json();
-        const list: MarketplacePlugin[] = Array.isArray(data) ? data : (data.plugins ?? []);
-        // `builtin` is never trusted from a remote source — it routes installPlugin
-        // through the no-hash-check local floor, so a source spoofing it could steer
-        // a click into a trusted load. Stripped here alongside the sourceId overwrite,
-        // same as `deletable: true` is forced on custom sources in loadSources.
-        const plugins = list.map((p) => ({ ...p, sourceId: source.id, builtin: undefined }));
-        results.push(...plugins);
-      } catch (e) {
-        console.warn(`[marketplace] Failed to fetch source "${source.id}":`, e);
-      }
-    }
-    set({ catalog: results, catalogLoading: false });
+    // Offline edition: no remote catalogs. The catalog is the seeded floor.
+    set({ catalogLoading: false, catalogError: null, catalog: [] });
   },
 
   // ── Installed meta ────────────────────────────────────────────────────

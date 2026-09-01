@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
-import { derivePublicKey } from "@/services/publicKeyStore";
 import { detectKeyInfo } from "./keyDetection";
+import { derivePublicKey } from "@/services/publicKeyStore";
 
 /**
  * Fills an empty public-half field from the private half beside it.

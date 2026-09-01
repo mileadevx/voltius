@@ -1,12 +1,10 @@
-import { useEffect, useState } from "react";
-import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
+
+import { Icon } from "@iconify/react";
 import type { TFunction } from "i18next";
 import MobileHeader from "../MobileHeader";
 import { useMobileNavStore } from "@/stores/mobileNavStore";
 import { useUIStore } from "@/stores/uiStore";
-import { useSubscriptionStore } from "@/stores/subscriptionStore";
-import { getCurrentUserEmail } from "@/services/account";
 import type { MorePage } from "@/stores/mobileNavCore";
 
 function getPages(t: TFunction): { page: MorePage; label: string; icon: string }[] {
@@ -22,28 +20,17 @@ function getPages(t: TFunction): { page: MorePage; label: string; icon: string }
 export default function MobileMoreScreen() {
   const { t } = useTranslation();
   const PAGES = getPages(t);
-  const TIER_LABEL: Record<string, string> = {
-    free: t("mobile.account.tier.free"),
-    pro: t("mobile.account.tier.pro"),
-    teams: t("mobile.account.tier.teams"),
-    business: t("mobile.account.tier.business"),
-  };
   const push = useMobileNavStore((s) => s.push);
   const openSettings = useUIStore((s) => s.openSettings);
   const openCloudAuth = useUIStore((s) => s.openCloudAuth);
-  const accountMode = useSubscriptionStore((s) => s.accountMode);
-  const tier = useSubscriptionStore((s) => s.tier);
-  const [email, setEmail] = useState<string | null>(null);
-
-  const signedIn = accountMode === "server";
-  useEffect(() => { if (signedIn) void getCurrentUserEmail().then(setEmail); }, [signedIn]);
+  const email: string | null = null;
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
       <MobileHeader />
       <div className="flex-1 overflow-y-auto py-2">
         {/* Account block */}
-        {signedIn ? (
+        {false ? (
           <button
             data-more-account
             className="w-full flex items-center gap-3 px-4 py-3 mb-1 text-left active:bg-(--t-bg-card)"
@@ -54,7 +41,7 @@ export default function MobileMoreScreen() {
             </div>
             <span className="flex flex-col min-w-0 flex-1">
               <span className="text-sm font-medium text-(--t-text-primary) truncate">{email ?? t("mobile.account.title")}</span>
-              <span className="text-xs text-(--t-text-dim)">{t("mobile.more.planLabel", { tier: TIER_LABEL[tier] ?? tier })}</span>
+              <span className="text-xs text-(--t-text-dim)">{t("mobile.more.planLabel", { tier: "local" })}</span>
             </span>
             <Icon icon="lucide:chevron-right" width={16} className="text-(--t-text-dim)" />
           </button>

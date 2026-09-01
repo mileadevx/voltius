@@ -5,7 +5,6 @@ import { useFolderStore } from "@/stores/folderStore";
 import { useSnippetStore } from "@/stores/snippetStore";
 import { useSnippetFolderStore } from "@/stores/snippetFolderStore";
 import { usePortForwardingStore } from "@/stores/portForwardingStore";
-import { useTeamStore } from "@/stores/teamStore";
 import { HANDLERS, buildBundle, runImport, reloadAll } from "@/services/import-export/registry";
 import { toJSON, encryptText, decryptText, detectFormat } from "@/services/import-export/formats";
 import { parseImport } from "@/services/import-export/importers";
@@ -14,6 +13,7 @@ import type { ExportBundle } from "@/services/import-export/formats";
 import type { ImportStores, ReloadFns, StoreSlices } from "@/services/import-export/context";
 import type { PortForwardingRule } from "@/types";
 import { failed, type DomainResult } from "./result";
+import { useTeamStore } from "@/stores/teamStore";
 // Declared in the tool layer: it is the only value toolSurface/tools/importExport.ts
 // needs from this module, and importing it by value there would drag this
 // domain's whole store graph into the MCP bundle. Re-exported here so every

@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/shallow";
 import { useKeyStore } from "@/stores/keyStore";
-import { useTeamStore } from "@/stores/teamStore";
 import type { SshKey } from "@/types";
+import { useTeamStore } from "@/stores/teamStore";
 
 export function useAllKeys(): SshKey[] {
   const personal = useKeyStore((s) => s.keys);

@@ -4,13 +4,12 @@ import type { SnippetPendingInject } from "@/services/snippetRunCore";
 import type { SequencePrompt } from "@/services/snippetSequence";
 import { normalizeSnippetSteps } from "@/services/snippetSteps";
 import * as api from "@/services/snippets";
-import { scheduleSync } from "@/services/sync";
 import { isServerMode } from "@/services/account";
 import { reportAuditMutation } from "@/services/auditMutations";
 import { useHistoryStore } from "@/stores/historyStore";
 import { pushCreateHistory, pushDeleteHistory } from "@/stores/recreateHistory";
 import { isTeamVaultId, findTeamEntry, setTeamMapEntry, clearTeamMapEntry, upsertInTeamMap, removeFromTeamMap, applyVaultTransition, saveStampedTeamObject } from "@/stores/teamVaultMap";
-import { removeTeamVaultObject, saveTeamVaultObject } from "@/services/teamObjectPersistence";
+import { removeTeamVaultObject, saveTeamVaultObject , scheduleSync } from "@/services/teamObjectPersistence";
 import { useTeamObjectPrefsStore } from "@/stores/teamObjectPrefsStore";
 import { classifyVaultTransition, migrateVaultObject } from "@/services/teamVaultMigration";
 

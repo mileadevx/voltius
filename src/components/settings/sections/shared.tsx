@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSyncPrefsStore } from "@/stores/syncPrefsStore";
 import { domainOf, isDeviceScopedDefault } from "@/services/user-data/settingKeys";
-import { setKeySync } from "@/services/user-data/syncChoice";
 
 /** A titled block of settings rows: the uppercase heading plus the row container. */
 export function SettingsGroup({ title, divided, className, children }: {
@@ -194,7 +193,7 @@ export function SyncKeyButton({ path }: { path: string }) {
       data-testid="sync-key-button"
       data-sync-key={path}
       disabled={!domainSynced}
-      onClick={() => setKeySync(path, !synced)}
+      onClick={() => {/* offline edition: per-key sync does not exist */}}
       title={title}
       aria-label={title}
       className={`p-1 rounded-sm transition-opacity text-(--t-text-muted)${synced ? " opacity-0 group-hover:opacity-100 focus-visible:opacity-100" : ""}`}

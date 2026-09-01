@@ -1,7 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { closePfTunnel, getPfState, openPfTunnel } from "@/services/portForwardingTunnels";
-import { whenLoginSyncSettled } from "@/services/loginSyncGate";
 import { resolvePort } from "@/plugins/domains/ports";
 import { runSnippetSequence, previewSnippetSequence } from "@/services/snippetSequence";
 import type { RunTarget } from "@/services/sftpTarget";
@@ -22,7 +21,6 @@ import { usePluginStateStore } from "@/stores/pluginStateStore";
 import { useNotificationStore } from "@/stores/notificationStore";
 import type { NotificationSource } from "@/stores/notificationStore";
 import { useSessionStore } from "@/stores/sessionStore";
-import { useTeamStore } from "@/stores/teamStore";
 import { useSnippetStore } from "@/stores/snippetStore";
 import { useFolderStore } from "@/stores/folderStore";
 import { useSnippetFolderStore } from "@/stores/snippetFolderStore";
@@ -30,9 +28,8 @@ import { useVaultStore } from "@/stores/vaultStore";
 import { usePortForwardingStore } from "@/stores/portForwardingStore";
 import { useTransferQueueStore } from "@/stores/transferQueueStore";
 import { useHostPingStore } from "@/stores/hostPingStore";
-import { getSyncState, onSyncStateChange, ENTITY_FILES, getExcludedObjectIds, getPluginSkippedSyncFiles, writeFilteredSettings, type BlobPayload } from "@/services/sync";
+import { ENTITY_FILES, getExcludedObjectIds, getPluginSkippedSyncFiles, type BlobPayload } from "@/services/vaultState";
 import { useThemeStore } from "@/stores/themeStore";
-import { useSyncPrefsStore } from "@/stores/syncPrefsStore";
 import { mergeEntities, mergeSecrets } from "@/services/crdt";
 import type {
   UISlot,
@@ -50,14 +47,8 @@ import { storePluginSecret, getPluginSecret, deletePluginSecret, storeSecret, de
 import { appFetch } from "@/services/http";
 import { sseFetch } from "@/services/sseFetch";
 import { registerLxcExecSession } from "@/services/proxmox";
-import { PLUGIN_AUDIT_ACTIONS } from "@/services/auditContext";
-import { auditContextForVaultId } from "@/services/auditContextResolver";
-import { reportPluginAuditEvent } from "@/services/auditReporter";
-import { fetchLocalAuditLogs } from "@/services/localAuditService";
-import { fetchAuditLogs } from "@/services/auditService";
 import { registerContributions, clearContributions } from "@/mcp/contributions";
 import { getSetting, listSettings, setSetting, settingConsequence } from "./domains/settings";
-import { subscription as subscriptionRead } from "./domains/account";
 import {
   listPlugins, installPlugin, uninstallPlugin, setPluginEnabled, updatePlugin,
   readPluginConfig, writePluginConfig, listSources, searchCatalog, addSource, removeSource,
@@ -66,7 +57,6 @@ import {
 import { exportObjects, importObjects } from "./domains/importexport";
 import type { MarketplacePlugin } from "@/stores/marketplaceStore";
 import type { DomainResult } from "./domains/result";
-import type { AuditLog } from "@/services/auditService";
 import type {
   PluginAPI,
   PluginManifest,
@@ -80,7 +70,6 @@ import type {
   StreamKind,
   PluginMobileNavEntry,
   GlobalPanelHandle,
-  PluginAuditRow,
 } from "./api";
 import { createStreamsAPI } from "./domains/streams";
 import { createMetricsAPI } from "./domains/metrics";
@@ -107,31 +96,8 @@ import {
   splitWith,
   type PanePorts,
 } from "./domains/panes";
-import {
-  keyStatus,
-  inviteMember,
-  listMembers,
-  listTeams,
-  removeMember,
-  setMemberRole,
-  type TeamPorts,
-} from "./domains/team";
-import {
-  handoffControl,
-  listSharedSessions,
-  shareRefusalReason,
-  shareSession,
-  unshareSession,
-  type SharingPorts,
-} from "./domains/sharing";
-import { broadcastActiveForSession, useLayoutStore } from "@/stores/layoutStore";
-import { useTeamSessionStore } from "@/stores/teamSessionStore";
-import { useTeamVaultStateStore } from "@/stores/teamVaultStateStore";
-import { highestOwnerTier, membersOfTeams } from "@/services/teamSharing";
+import { useLayoutStore } from "@/stores/layoutStore";
 import { isMobileShell } from "@/utils/platform";
-import { resolveCan, type Permission } from "@/services/permissions";
-import { getMyUserId, getVaultKeyHolders } from "@/services/teamService";
-import { fetchTeamData } from "@/services/teamVaultSync";
 import { injectPluginStyle, removePluginStyle } from "./importPluginModule";
 import { assertValidPluginId, isValidPluginId } from "./pluginId";
 
@@ -174,9 +140,9 @@ function findConnection(connectionId: string) {
 
 /** In-memory team connections, keyed off the teams the user is actually in so a
  * stale cache for a team they left cannot resurface. Mirrors `useAllConnections`. */
-function teamConnectionList() {
-  const { teamConnections } = useConnectionStore.getState();
-  return useTeamStore.getState().teams.flatMap((t) => teamConnections[t.id] ?? []);
+function teamConnectionList(): Connection[] {
+  // Offline edition: no teams exist.
+  return [];
 }
 
 /**
@@ -476,8 +442,9 @@ function registerKeybinding(pluginId: string, commandId: string, raw: string, ex
  * folderStore makes. `teamId` on the record only survives a session that set
  * it, so the team list is the authority.
  */
-const isTeamVaultId = (vaultId: string): boolean =>
-  useTeamStore.getState().teams.some((t) => t.id === vaultId);
+const isTeamVaultId = (_vaultId: string): boolean =>
+  // Offline edition: no teams exist.
+  false;
 
 /**
  * Loads the seven stores the vault-object tabs read.
@@ -571,45 +538,22 @@ const folderPorts: FolderPorts = {
  * awaited inside the permission check. Empty means "not signed in", and
  * `resolveCan` is pessimistic about team vaults in that state.
  */
-let _myUserId = "";
 
 const objectPorts: ObjectPorts = {
   hydrate: async () => {
     await hydrateVaultObjectStores();
-    _myUserId = (await getMyUserId().catch(() => null)) ?? "";
-    // Team roles and members decide `can` for a team-vault source; unloaded, the
-    // pessimistic branch refuses a move the user is actually allowed to make.
-    const team = useTeamStore.getState();
-    await team.loadTeams().catch(() => {});
-    await Promise.all(
-      useTeamStore.getState().teams.flatMap((t) => [
-        team.loadMembers(t.id).catch(() => {}),
-        team.loadRoles(t.id).catch(() => {}),
-        // The team maps every object read spans are filled by fetchTeamData
-        // alone, which the UI drives. Without this a session that never opened
-        // a team vault reports its objects as "not found" — and, worse, cannot
-        // see a team-vault key a personal host points at, so a cross-vault move
-        // completes with no cascade and no dangling refusal.
-        fetchTeamData(t.id, { background: true }).catch(() => {}),
-      ]),
-    );
+    // Offline edition: no team roles/members to load.
   },
-  can: (permission, vaultId) => {
-    const { teams, membersByTeam, rolesByTeam } = useTeamStore.getState();
-    return resolveCan(
-      { myUserId: _myUserId, teams, membersByTeam, rolesByTeam, vaults: useVaultStore.getState().vaults },
-      permission as Permission,
-      vaultId,
-    );
+  can: (_permission, vaultId) => {
+    // Offline edition: personal vault only — everything the app itself grants.
+    return vaultId === "personal" || !isTeamVaultId(vaultId);
   },
   isTeamVault: isTeamVaultId,
   vaults: () => {
     const vaults = useVaultStore.getState().vaults;
-    const linked = new Set(vaults.map((v) => v.teamId).filter(Boolean));
     return [
       { id: "personal", name: "Personal" },
-      ...vaults.filter((v) => v.id !== "personal").map((v) => ({ id: v.teamId ?? v.id, name: v.name })),
-      ...useTeamStore.getState().teams.filter((t) => !linked.has(t.id)).map((t) => ({ id: t.id, name: t.name })),
+      ...vaults.filter((v) => v.id !== "personal" && !v.teamId).map((v) => ({ id: v.id, name: v.name })),
     ];
   },
   /**
@@ -619,8 +563,7 @@ const objectPorts: ObjectPorts = {
    */
   accessibleVaultIds: () => [
     "personal",
-    ...useVaultStore.getState().vaults.map((v) => v.id),
-    ...useTeamStore.getState().teams.map((t) => t.id),
+    ...useVaultStore.getState().vaults.filter((v) => !v.teamId).map((v) => v.id),
   ],
 
   // Reads span the team maps too: both folder stores and every object store keep
@@ -788,40 +731,9 @@ const panePorts: PanePorts = {
   isMobile: () => isMobileShell(),
 };
 
-const teamPorts: TeamPorts = {
-  teams: () => useTeamStore.getState().teams,
-  loadTeams: () => useTeamStore.getState().loadTeams(),
-  members: (teamId) => useTeamStore.getState().membersByTeam[teamId] ?? [],
-  loadMembers: (teamId) => useTeamStore.getState().loadMembers(teamId),
-  pendingInvitations: (teamId) => useTeamStore.getState().pendingInvitationsByTeam[teamId] ?? [],
-  loadPendingInvitations: (teamId) => useTeamStore.getState().loadPendingInvitations(teamId),
-  roles: (teamId) => useTeamStore.getState().rolesByTeam[teamId] ?? [],
-  loadRoles: (teamId) => useTeamStore.getState().loadRoles(teamId),
-  vaultStatus: (teamId) => useTeamVaultStateStore.getState().statusByTeamId[teamId] ?? "idle",
-  keyHolders: (teamId) => getVaultKeyHolders(teamId),
-  myUserId: () => getMyUserId(),
-  addMember: (teamId, email, role) => useTeamStore.getState().addMember(teamId, email, role),
-  addMemberById: (teamId, userId, role) => useTeamStore.getState().addMemberById(teamId, userId, role),
-  removeMember: (teamId, userId) => useTeamStore.getState().removeMember(teamId, userId),
-  assignMemberRole: (t, u, r) => useTeamStore.getState().assignMemberRole(t, u, r),
-  removeMemberRole: (t, u, r) => useTeamStore.getState().removeMemberRole(t, u, r),
-};
+;
 
-const sharingPorts: SharingPorts = {
-  activeSessions: () => useTeamSessionStore.getState().activeSessions,
-  fetchActiveSessions: () => useTeamSessionStore.getState().fetchActiveSessions(),
-  localSessions: () => Object.keys(useTeamSessionStore.getState().connections),
-  state: (id) => useTeamSessionStore.getState().getState(id),
-  startSharing: (id, vaultIds, roles, name, members, tier) =>
-    useTeamSessionStore.getState().startSharing(id, vaultIds, roles, name, members, tier),
-  stopSharing: (id) => useTeamSessionStore.getState().stopSharing(id),
-  grantControl: (id, userId) => useTeamSessionStore.getState().grantControl(id, userId),
-  broadcastActiveForSession,
-  connectionName: (id) => useSessionStore.getState().sessions.find((s) => s.id === id)?.connectionName,
-  teamMembers: (teamIds) => membersOfTeams(teamIds),
-  ownerTier: (teamIds) => highestOwnerTier(teamIds),
-  myUserId: () => getMyUserId(),
-};
+;
 
 // ─── Store reload map ─────────────────────────────────────────────────────
 
@@ -946,35 +858,8 @@ function requirePerm(manifest: PluginManifest, perm: string): void {
  * `keys` rides as a JSON string, so boundLocalMetadata's per-field
  * truncation applies and can add `keys_truncated`; both are stripped here.
  */
-const LOCAL_ONLY_METADATA_KEYS = [
-  "command",
-  "command_truncated",
-  "args",
-  "args_truncated",
-  "keys",
-  "keys_truncated",
-  "localMetadata_dropped",
-];
 
-function projectAuditMetadata(
-  metadata: Record<string, unknown> | null,
-): Record<string, unknown> | null {
-  if (!metadata) return metadata;
-  const out = { ...metadata };
-  for (const key of LOCAL_ONLY_METADATA_KEYS) delete out[key];
-  return out;
-}
 
-const toPluginAuditRow = (l: AuditLog): PluginAuditRow => ({
-  action: l.action,
-  actor_name: l.actor_name,
-  source: l.source,
-  target_type: l.target_type,
-  target_id: l.target_id,
-  target_name: l.target_name,
-  metadata: projectAuditMetadata(l.metadata),
-  created_at: l.created_at,
-});
 
 // ─── Scoped plugin API ────────────────────────────────────────────────────
 
@@ -1351,70 +1236,6 @@ function createPluginAPI(manifest: PluginManifest): PluginAPI {
       },
     },
 
-    team: {
-      async list() {
-        requirePerm(manifest, "team:read");
-        return listTeams(teamPorts);
-      },
-      async members(teamId) {
-        requirePerm(manifest, "team:read");
-        return listMembers(teamPorts, teamId);
-      },
-      async keyStatus(teamId) {
-        requirePerm(manifest, "team:read");
-        return keyStatus(teamPorts, teamId);
-      },
-      async invite(input) {
-        requirePerm(manifest, "team:write");
-        return inviteMember(teamPorts, input);
-      },
-      async removeMember(teamId, userId) {
-        requirePerm(manifest, "team:write");
-        return removeMember(teamPorts, teamId, userId);
-      },
-      async setMemberRole(teamId, userId, role) {
-        requirePerm(manifest, "team:write");
-        return setMemberRole(teamPorts, teamId, userId, role);
-      },
-    },
-
-    sharing: {
-      async list() {
-        requirePerm(manifest, "sharing:read");
-        return listSharedSessions(sharingPorts);
-      },
-      shareRefusal(sessionId) {
-        requirePerm(manifest, "sharing:read");
-        return shareRefusalReason(sharingPorts, sessionId);
-      },
-      async share(input) {
-        requirePerm(manifest, "sharing:write");
-        return shareSession(sharingPorts, input);
-      },
-      async unshare(sessionId) {
-        requirePerm(manifest, "sharing:write");
-        return unshareSession(sharingPorts, sessionId);
-      },
-      async handoffControl(sessionId, userId) {
-        requirePerm(manifest, "sharing:write");
-        return handoffControl(sharingPorts, sessionId, userId);
-      },
-    },
-
-    appSync: {
-      status() {
-        requirePerm(manifest, "sync:read");
-        const s = getSyncState();
-        return {
-          status: s.status,
-          lastSync: s.lastSync ? s.lastSync.toISOString() : null,
-          error: s.error,
-          cloudActive: s.cloudActive,
-          blobSizeBytes: s.blobSizeBytes,
-        };
-      },
-    },
-
     folders: {
       list(kind) {
         requireGated("folders:read");
@@ -1601,79 +1422,6 @@ function createPluginAPI(manifest: PluginManifest): PluginAPI {
       delete: (key) => storageDelete(id, key),
     },
 
-    audit: {
-      record(connectionId, action, metadata, localMetadata) {
-        requirePerm(manifest, "audit");
-        if (!PLUGIN_AUDIT_ACTIONS.includes(action)) {
-          throw new Error(`Plugin "${id}" used an unsupported audit action "${action}"`);
-        }
-        if (!whileActive("audit.record")) return;
-
-        const conn = connectionId ? findConnection(connectionId) : undefined;
-        // A scope matching no connection may still be a team id: the membership
-        // verbs scope on the team, and only a team context is forwarded to the
-        // team server. Promote ONLY on kind === "team" — for an unknown id
-        // auditContextForVaultId returns { kind: "local", vaultId: <id> }, which
-        // would file the row outside the "personal" sink audit.query reads.
-        const resolved = !conn && connectionId ? auditContextForVaultId(connectionId) : undefined;
-        const context = conn
-          ? auditContextForVaultId(conn.vault_id)
-          : resolved?.kind === "team"
-            ? resolved
-            : { kind: "local" as const, vaultId: "personal" };
-        const teamName = context.kind === "team" && !conn
-          ? useTeamStore.getState().teams.find((t) => t.id === context.teamId)?.name?.trim()
-          : undefined;
-        const targetName = conn
-          ? conn.name?.trim() || `${conn.username}@${conn.host}:${conn.port}`
-          : (teamName || connectionId || "local");
-
-        reportPluginAuditEvent(context, action, {
-          target_type: "plugin",
-          target_id: connectionId ?? "local",
-          target_name: targetName,
-          // Stamped last so a plugin cannot claim to be another one.
-          metadata: { ...metadata, plugin_id: id },
-          localMetadata,
-        });
-      },
-      async query(filters) {
-        requireGated("audit:read");
-        if (!whileActive("audit.query")) return { logs: [], total: 0 };
-
-        // Two sinks. Local is per-vault and capped; server is the Logs tab's
-        // source and the only one team rows ever reach.
-        if (filters.teamId) {
-          // A team's log is every member's activity, which is what "team:read"
-          // already means everywhere else. "audit:read" alone buys the device.
-          requireGated("team:read");
-          const { logs, total } = await fetchAuditLogs(filters.teamId, filters.vaultId, {
-            actions: filters.actions,
-            actor_id: filters.actorId,
-            from: filters.from,
-            to: filters.to,
-            page: Math.max(1, filters.page ?? 1),
-            per_page: Math.min(100, Math.max(1, filters.perPage ?? 50)),
-          });
-          return { logs: logs.map(toPluginAuditRow), total };
-        }
-
-        // "personal" is the local sink's vault key for every non-team row:
-        // auditContextForVaultId returns { kind: "local", vaultId: "personal" }
-        // when there is no team vault, and that is the key reportLocalClientEvent
-        // writes under.
-        const { logs, total } = await fetchLocalAuditLogs(filters.vaultId || "personal", {
-          actions: filters.actions,
-          actor_id: filters.actorId,
-          from: filters.from,
-          to: filters.to,
-          page: Math.max(1, filters.page ?? 1),
-          per_page: Math.min(100, Math.max(1, filters.perPage ?? 50)),
-        });
-        return { logs: logs.map(toPluginAuditRow), total };
-      },
-    },
-
     // Lifecycle-guarded like audit.*: a plugin granted "settings:write" and
     // later disabled must not still be able to disarm the vault auto-lock from
     // a timer it retained.
@@ -1697,16 +1445,6 @@ function createPluginAPI(manifest: PluginManifest): PluginAPI {
         requireGated("settings:write");
         if (!whileActive("settings.set")) return { ok: false, error: inactiveError(id) };
         return setSetting(key, value);
-      },
-    },
-
-    account: {
-      async subscription() {
-        requireGated("account:read");
-        // No empty projection to return, unlike settings.list: a fabricated
-        // plan would read as a real one.
-        if (!whileActive("account.subscription")) throw new Error(inactiveError(id));
-        return subscriptionRead();
       },
     },
 
@@ -2297,7 +2035,8 @@ function createPluginAPI(manifest: PluginManifest): PluginAPI {
         _onBeforeQuit.add(cb);
         return () => _onBeforeQuit.delete(cb);
       },
-      waitForLoginSync: whenLoginSyncSettled,
+      // Offline edition: no login sync exists; resolve immediately.
+      waitForLoginSync: async () => {},
     },
 
     sync: {
@@ -2321,28 +2060,6 @@ function createPluginAPI(manifest: PluginManifest): PluginAPI {
         }
         await storageSet(id, `__sync__${key}`, btoa(binary));
       },
-      onRemoteChange(key, cb) {
-        requirePerm(manifest, "sync:read");
-        let lastKnownRaw: string | null | undefined;
-        storageGet<string>(id, `__sync__${key}`).then((v) => { lastKnownRaw = v; }).catch(() => {});
-
-        const unsub = onSyncStateChange(async () => {
-          if (getSyncState().status !== "success") return;
-          try {
-            const current = await storageGet<string>(id, `__sync__${key}`);
-            if (current !== lastKnownRaw) {
-              lastKnownRaw = current;
-              if (current) {
-                const binary = atob(current);
-                const bytes = new Uint8Array(binary.length);
-                for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-                cb(bytes);
-              }
-            }
-          } catch {}
-        });
-        return unsub;
-      },
       async triggerReload(storeKey) {
         requirePerm(manifest, "sync:read");
         const reload = RELOADABLE_STORES[storeKey];
@@ -2355,7 +2072,6 @@ function createPluginAPI(manifest: PluginManifest): PluginAPI {
 
       async exportState(encKey, deviceId) {
         requirePerm(manifest, "sync:write");
-        await writeFilteredSettings();
         const encKeyBytes = Array.from(new Uint8Array(encKey.match(/.{2}/g)!.map((b) => parseInt(b, 16))));
         const blob: number[] = await invoke("backup_export", {
           encKey: encKeyBytes,
@@ -2434,7 +2150,7 @@ function createPluginAPI(manifest: PluginManifest): PluginAPI {
         // by an incoming blob either. The domain toggle is the whole decision
         // here — theme.json carries no per-key leaf (see themeStore's
         // ThemeDiskState), so `location` cannot arrive through this wire.
-        if (bestThemeRaw && useSyncPrefsStore.getState().isDomainSynced("themes")) {
+        if (bestThemeRaw) {
           try {
             const localRaw = await invoke<string | null>("theme_load");
             let apply = true;

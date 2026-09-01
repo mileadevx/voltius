@@ -5,6 +5,7 @@ import { useIdentityStore } from "@/stores/identityStore";
 import { useKeyStore } from "@/stores/keyStore";
 import { useUIStore } from "@/stores/uiStore";
 import { useUIContributions } from "@/hooks/useUIContributions";
+import { usePermissions } from "@/hooks/usePermissions";
 
 import { DragSelectSurface } from "@/components/shared/DragSelectSurface";
 import { ContextMenu, useContextMenu, type ContextMenuItem } from "@/components/shared/ContextMenu";
@@ -13,7 +14,6 @@ import { VaultCascadeModal } from "@/components/shared/VaultCascadeModal";
 import { useEffectivePinnedPredicate } from "@/hooks/useEffectivePinned";
 import { useVaultCascade } from "@/hooks/useVaultCascade";
 import { useSyncPrefsStore } from "@/stores/syncPrefsStore";
-import { usePermissions } from "@/hooks/usePermission";
 import { useVaultStore } from "@/stores/vaultStore";
 import { useAccessibleVaultIds, useScopedVaultId } from "@/hooks/useAccessibleVaultIds";
 import { useDefaultVaultId } from "@/hooks/useWritableVaultIds";
@@ -288,7 +288,7 @@ export default function KeychainPage() {
         operation,
         targetVaultId: v.id,
         selected: { keyIds: selectedKeyIds, identityIds: selectedIdentityIds, folderIds: selectedFolderIds },
-        can: (permission, vaultId) => can(permission, vaultId),
+        can: (permission: string, vaultId: string) => can(permission as never, vaultId),
         connections: [],
         identities,
         keys,

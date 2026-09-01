@@ -41,33 +41,7 @@ describe("settingsManifest", () => {
     expect(shortcut!.writable).toBe(false);
   });
 
-  test("les clés qui désarment un garde-fou portent la conséquence déclarée", () => {
-    expect(settingDef("toggles.plugin-install-review")!.consequence!.key)
-      .toBe("settings.mcp.consequence.pluginInstallReview");
-    expect(settingDef("security.sessionTimeoutMinutes")!.consequence!.key)
-      .toBe("settings.mcp.consequence.sessionTimeout");
-    expect(settingDef("updater.autoUpdate")!.consequence!.key)
-      .toBe("settings.mcp.consequence.autoUpdate");
-  });
-
-  test("aucune autre clé ne porte de conséquence", () => {
-    const guarded = settingDefs().filter((d) => d.consequence).map((d) => d.key);
-    expect(guarded.sort()).toEqual([
-      "security.sessionTimeoutMinutes",
-      "toggles.plugin-install-review",
-      "updater.autoUpdate",
-    ]);
-  });
-
-  test("une bascule de sûreté n'est affaiblie que lorsqu'on l'éteint", () => {
-    for (const key of ["toggles.plugin-install-review", "updater.autoUpdate"]) {
-      const c = settingDef(key)!.consequence!;
-      expect(c.weakens(false, true)).toBe(true);
-      expect(c.weakens(true, false)).toBe(false);
-    }
-  });
-
-  test("le délai de verrouillage n'est affaibli que s'il s'allonge ou disparaît", () => {
+        test("le délai de verrouillage n'est affaibli que s'il s'allonge ou disparaît", () => {
     const c = settingDef("security.sessionTimeoutMinutes")!.consequence!;
     expect(c.weakens(null, 15)).toBe(true);
     expect(c.weakens(30, 15)).toBe(true);

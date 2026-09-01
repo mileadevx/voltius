@@ -4,13 +4,10 @@ import {
   startWorkspaceSnapshotSync,
 } from "./workspaceSnapshotStore";
 import { getToggle } from "./toggleSettingsStore";
-import { resolveRemoteSessions } from "./liveSessionManifestCore";
-import { useCrossDeviceSessionsStore } from "./crossDeviceSessionsStore";
 import { useSessionStore } from "./sessionStore";
 import { useLayoutStore, getPaneSessionIds, type SplitTab } from "./layoutStore";
 import { useUIStore } from "./uiStore";
 import { localConnect } from "@/services/local";
-import { isReplaceSyncPending, whenLoginSyncSettled } from "@/services/loginSyncGate";
 import { setRestoreScrollOffset } from "@/hooks/useTerminal";
 import type { SerialConnectParams, TerminalSession } from "@/types";
 import type { SnapshotSession } from "./workspaceSnapshotCore";
@@ -96,7 +93,7 @@ export async function restoreWorkspaceOnLaunch(): Promise<void> {
   // from the cloud. Reconnecting now would find no connection at all and error
   // every restored tab, so wait for the pull that refills them. A normal launch
   // reads its cache from disk and never waits here.
-  if (isReplaceSyncPending()) await whenLoginSyncSettled();
+  
 
   // 4. Reconnect everything in parallel. Persistent SSH re-attaches its tmux
   // (same session id → same key) and replays history (restore flag). Vault
@@ -110,19 +107,9 @@ export async function restoreWorkspaceOnLaunch(): Promise<void> {
   // Cross-device: a cached remote tombstone means the session's multiplexer
   // was killed — drop it instead of restoring a dead tab. (Attach-only
   // reconnects also catch this server-side; the tombstone just saves a probe.)
-  const cds = useCrossDeviceSessionsStore.getState();
-  const { closedIds } = resolveRemoteSessions({
-    manifests: Object.values(cds.manifests),
-    myDeviceId: localStorage.getItem("voltius.device_id") ?? "",
-    myTombstones: cds.tombstones,
-    myOpenSessionIds: snapshot.sessions.map((s) => s.id),
-  });
-  const closed = new Set(closedIds);
-  for (const id of closedIds) useSessionStore.getState().removeSession(id);
 
   await Promise.allSettled(
     snapshot.sessions.map(async (s) => {
-      if (closed.has(s.id)) return; // killed on another device
       if (s.type === "ssh" || s.type === "serial") {
         await reconnect(s.id, { restore: s.persist });
       } else {

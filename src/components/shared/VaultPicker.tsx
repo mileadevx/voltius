@@ -1,11 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
 import { useVaultStore } from "@/stores/vaultStore";
-import { useTeamStore } from "@/stores/teamStore";
-import { getMyUserId } from "@/services/teamService";
-import { effectivePermissions, PERM_BITS } from "@/hooks/usePermission";
 
 export function VaultPicker({
   vaultId,
@@ -16,53 +13,17 @@ export function VaultPicker({
 }) {
   const { t } = useTranslation();
   const { vaults, selectVaultOnly } = useVaultStore();
-  const { teams, membersByTeam, loadMembers, loadTeams, rolesByTeam, loadRoles } = useTeamStore();
-  const [myUserId, setMyUserId] = useState("");
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, left: 0 });
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    getMyUserId().then((id) => { if (id) setMyUserId(id); }).catch(() => {});
-  }, []);
+  // Offline edition: local vaults only — every vault is writable.
+  const canWrite = (_vId: string): boolean => true;
 
-  useEffect(() => {
-    loadTeams().catch(() => {});
-  }, [loadTeams]);
-
-  useEffect(() => {
-    teams.forEach((team) => {
-      if (!membersByTeam[team.id]) loadMembers(team.id).catch(() => {});
-      if (!rolesByTeam[team.id]) loadRoles(team.id).catch(() => {});
-    });
-  }, [teams, membersByTeam, rolesByTeam, loadMembers, loadRoles]);
-
-  const myPrimaryRoleIn = (teamId: string): string => {
-    const member = membersByTeam[teamId]?.find((m) => m.user_id === myUserId);
-    if (!member) return "";
-    const roles = rolesByTeam[teamId] ?? [];
-    return roles
-      .filter((r) => member.role_ids.includes(r.id) && r.is_builtin)
-      .sort((a, b) => a.position - b.position)[0]?.name ?? "";
-  };
-
-  const canWrite = (vId: string): boolean => {
-    if (vId === "personal") return true;
-    const member = membersByTeam[vId]?.find((m) => m.user_id === myUserId);
-    if (!member || !myUserId) return true; // optimistic while loading
-    const roles = rolesByTeam[vId] ?? [];
-    if (roles.length === 0) return true; // optimistic while loading
-    return (effectivePermissions(member, roles) & PERM_BITS.EDIT_CONNECTIONS) !== 0;
-  };
-
-  const linkedTeamIds = new Set(vaults.map((v) => v.teamId).filter(Boolean));
-  // Use teamId (the portable team UUID) as the ID for team-linked vaults so the
-  // displayed selection matches what is stored in vault_id after a move/create.
-  const allVaults = [
-    ...vaults.map((v) => ({ id: v.teamId ?? v.id, name: v.name, team: !!v.teamId })),
-    ...teams.filter((team) => !linkedTeamIds.has(team.id)).map((team) => ({ id: team.id, name: team.name, team: true })),
-  ];
+  const allVaults = vaults
+    .filter((v) => !v.teamId)
+    .map((v) => ({ id: v.id, name: v.name, team: false }));
 
   const currentId = vaultId || "personal";
   const currentVault = allVaults.find((v) => v.id === currentId);
@@ -110,7 +71,7 @@ export function VaultPicker({
             {allVaults.map((v) => {
               const selected = v.id === currentId;
               const writable = canWrite(v.id);
-              const role = v.team ? myPrimaryRoleIn(v.id) : "";
+              const role = "";
               const blocked = !writable;
 
               return (

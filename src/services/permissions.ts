@@ -1,4 +1,4 @@
-import type { Team, TeamMember, TeamRole } from "@/services/teamService";
+import type { Team, TeamMember, TeamRole } from "@/stores/teamStore";
 import type { Vault } from "@/stores/vaultStore";
 
 export type Permission =
@@ -98,6 +98,7 @@ export function resolveCan(
   const fakeMember: TeamMember = {
     team_id: teamId,
     user_id: snapshot.myUserId,
+    is_online: false,
     handle: "",
     public_key: "",
     invited_by_display_name: null,

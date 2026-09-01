@@ -1,10 +1,10 @@
 import i18n from "@/i18n";
-import { ensurePublicKey } from "@/services/publicKeyStore";
 import { resolveConnectionCredentials } from "@/services/credentials";
 import { sshExecCommand } from "@/services/ssh";
 import { isValidSshPublicKey } from "@/services/sshPublicKey";
 import { isSafeFilename, isSafeRelativeDir } from "@/services/sshKeyPath";
 import type { Connection, SshKey } from "@/types";
+import { ensurePublicKey } from "@/services/publicKeyStore";
 
 /** POSIX single-quote escaping: close the quote, insert an escaped quote, reopen it.
  *  `String()` first — a plugin is in-process and can hand over an object whose own

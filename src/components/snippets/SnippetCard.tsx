@@ -12,8 +12,8 @@ import { clipboardMenuItems } from "@/utils/clipboardMenuItems";
 import type { Snippet, Folder, VaultOption } from "@/types";
 import { snippetSearchText } from "@/services/snippetSteps";
 import { useSnippetStore } from "@/stores/snippetStore";
-import { useTeamStore } from "@/stores/teamStore";
 import { useUIStore } from "@/stores/uiStore";
+import { useTeamStore } from "@/stores/teamStore";
 import {
   useEffectivePinned,
   useEffectivePinSource,

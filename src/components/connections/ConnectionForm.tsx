@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import type { ConnectionFormData, AuthType, JumpHost, EnvVar } from "@/types";
 import { KEEPALIVE_PRESETS, type KeepalivePreset } from "@/utils/keepalive";
 import { useIdentityStore } from "@/stores/identityStore";
-import { useTeamStore } from "@/stores/teamStore";
 import { useKeyStore } from "@/stores/keyStore";
 import JumpHostsPanel from "./JumpHostsPanel";
 import EnvVarsPanel from "./EnvVarsPanel";
@@ -14,8 +13,6 @@ import { sshExecCommand } from "@/services/ssh";
 import { useStoredSecrets } from "@/hooks/useStoredSecrets";
 import { VaultUnavailableNote } from "@/components/shared/VaultUnavailableNote";
 import { useAutosave } from "@/hooks/useAutosave";
-import { auditContextForVaultId } from "@/services/auditContextResolver";
-import { reportAuditClientEvent } from "@/services/auditReporter";
 import { useUIContributions } from "@/hooks/useUIContributions";
 import { useSyncPrefsStore } from "@/stores/syncPrefsStore";
 import { resolveVaultIdForSave } from "@/hooks/useWritableVaultIds";
@@ -117,7 +114,7 @@ const ConnectionForm = forwardRef<ConnectionFormHandle, Props>(function Connecti
 
   const { identities, teamIdentities, loadIdentities } = useIdentityStore();
   const { keys, teamKeys, loadKeys } = useKeyStore();
-  const teams = useTeamStore((s) => s.teams);
+  const teams: { id: string; name: string }[] = [];
   const teamVaultIds = useMemo(() => new Set(teams.map((team) => team.id)), [teams]);
   const relevantIdentities = useMemo(() => {
     return selectVaultScopedItems({
@@ -253,12 +250,6 @@ const ConnectionForm = forwardRef<ConnectionFormHandle, Props>(function Connecti
 
   const handleTogglePassword = useCallback(() => {
     if (!showPassword && initial && password) {
-      reportAuditClientEvent(auditContextForVaultId(vaultId), "secret.viewed", {
-        target_type: "connection",
-        target_id: initial.id,
-        target_name: initial.name?.trim() || initial.host,
-        metadata: { kind: "password" },
-      });
     }
     setShowPassword((v) => !v);
   }, [showPassword, initial, password, vaultId]);

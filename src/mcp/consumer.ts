@@ -6,6 +6,7 @@ import { isPluginExposed } from "@/stores/mcpContributionStore";
 import { useTransferQueueStore } from "@/stores/transferQueueStore";
 import type { McpOwner } from "@/stores/mcpOwnershipStore";
 import { setTransferId, takeTransferId } from "./transferIdByArgs";
+import { reportLocalClientEvent } from "@/services/localAuditService";
 
 /** The built-in strings describe the agent's approval policy. Over MCP nothing
  *  prompts, so repeating them would misinform the model about the gate. */
@@ -245,8 +246,14 @@ export function buildMcpTools(
       via: "granted",
       args,
     }),
-    audit: (scope, action, metadata, localMetadata) =>
-      api.audit?.record?.(scope, action, { ...metadata, via: "mcp" }, localMetadata),
+    audit: (_scope, action, metadata) => {
+      // Offline edition: audit rows are written to the local log only.
+      void reportLocalClientEvent("personal", {
+        ...(metadata as { target_type?: string; target_id?: string; target_name?: string }),
+        action: action as never,
+        occurred_at: new Date().toISOString(),
+      }).catch(() => {});
+    },
     owned,
     transferId: takeTransferId,
     text: MCP_TEXT,

@@ -1,18 +1,17 @@
-import { useMemo, useEffect, useState } from "react";
+import { useMemo, } from "react";
 import { useVaultStore } from "@/stores/vaultStore";
-import { useTeamStore } from "@/stores/teamStore";
 import { useConnectionStore } from "@/stores/connectionStore";
 import { useFolderStore } from "@/stores/folderStore";
 import { useKeyStore } from "@/stores/keyStore";
 import { useIdentityStore } from "@/stores/identityStore";
 import { useSnippetStore } from "@/stores/snippetStore";
-import { getSyncState, onSyncStateChange } from "@/services/sync";
 import { deriveAccessibleVaultIds, deriveOrphanVaultIds, deriveScopedVaultId } from "@/hooks/accessibleVaults";
+import type { Team } from "@/stores/teamStore";
 
 /** See `deriveOrphanVaultIds`. */
 export function useOrphanVaultIds(): string[] {
   const vaults = useVaultStore((s) => s.vaults);
-  const teams = useTeamStore((s) => s.teams);
+  const teams = [] as Team[];
   const connections = useConnectionStore((s) => s.connections);
   const folders = useFolderStore((s) => s.folders);
   const keys = useKeyStore((s) => s.keys);
@@ -45,13 +44,9 @@ export function useOrphanVaultIds(): string[] {
 export function useAccessibleVaultIds(): string[] {
   const selectedVaultIds = useVaultStore((s) => s.selectedVaultIds);
   const vaults = useVaultStore((s) => s.vaults);
-  const teams = useTeamStore((s) => s.teams);
+  const teams = [] as Team[];
   const orphanVaultIds = useOrphanVaultIds();
-  const [cloudActive, setCloudActive] = useState(() => getSyncState().cloudActive);
-
-  useEffect(() => {
-    return onSyncStateChange(() => setCloudActive(getSyncState().cloudActive));
-  }, []);
+  const cloudActive = false; // offline edition: no sync
 
   return useMemo(() => deriveAccessibleVaultIds({
     selectedVaultIds,

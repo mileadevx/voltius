@@ -1,7 +1,5 @@
 import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
-import MultiplayerTerminalView from "@/components/terminal/MultiplayerTerminalView";
-import { MultiplayerBar } from "@/components/terminal/MultiplayerBar";
 import { HostAwareTerminalView, SessionConnectionOverlay } from "@/components/terminal/SessionView";
 import { useSessionStore } from "@/stores/sessionStore";
 import { reconnectWithBackoff } from "@/stores/reconnectBackoff";
@@ -18,8 +16,6 @@ export function PaneTerminal({ session, active }: { session: TerminalSession; ac
   if (session.type === "multiplayer") {
     return (
       <div className="absolute inset-0 flex flex-col">
-        <MultiplayerTerminalView localSessionId={session.id} active={active} />
-        <MultiplayerBar localSessionId={session.id} />
       </div>
     );
   }

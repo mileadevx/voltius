@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/shallow";
 import { useIdentityStore } from "@/stores/identityStore";
-import { useTeamStore } from "@/stores/teamStore";
 import type { Identity } from "@/types";
+import { useTeamStore } from "@/stores/teamStore";
 
 export function useAllIdentities(): Identity[] {
   const personal = useIdentityStore((s) => s.identities);

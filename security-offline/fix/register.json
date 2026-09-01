@@ -2,25 +2,309 @@
   "frozenAt": "1e4c29c830f68381ac7557d183fc42b0599b1fe0",
   "source": "security-offline/10-FINDINGS.json (audit) + replicate outputs captured 2026-08-30 on audit-fix/20260830 baseline",
   "entries": [
-    {"id": "AEGIS-0005", "severity": "MEDIUM", "status": "verified", "file": "src/components/settings/sections/AboutSection.tsx", "line": 10, "title": "Latent api.iconify.design fetch for 3 unregistered icons", "evidence": "simple-icons:github/x/kofi referenced in AboutSection.tsx:10-13 and WhatsNewModal.tsx:26-29; icons.ts:45-63 registers only termius/kalilinux/nginx/prometheus under simple-icons; CSP whitelists api.iconify.design (tauri.conf.json:25); icons.ts:1-4 comment claims no network requests", "fix": "Use provably-local icons for all three links (lucide auto-subset or existing custom:github); drop api.iconify.design from CSP; correct the comment", "fixRisk": "low — visual style of three link icons changes slightly", "replicate": {"commands": ["grep -n 'api.iconify.design' src-tauri/tauri.conf.json", "grep -rn 'simple-icons:(github|x|kofi)' src/components"], "baselineObserved": "CSP line 25 contains https://api.iconify.design; 6 component lines reference the three unregistered icons"}, "fixStatus": "fixed", "fixCommit": "c568167d", "fixTest": "tests/iconLocality.test.ts::icon locality", "closureEvidence": {"commands": ["grep -n 'api.iconify.design' src-tauri/tauri.conf.json", "grep -rn 'simple-icons:(github|x|kofi)' src/"], "postObserved": "both empty (exit 1)"}},
-    {"id": "AEGIS-0019", "severity": "LOW", "status": "verified", "file": "src-tauri/src/commands/plugin_storage.rs", "line": 4, "title": "plugin_storage_* builds path from unvalidated plugin id", "evidence": "storage_file() joins format!({plugin_id}.json) with no validation; plugins.rs:17-36 already has validate_id used by plugin_write_file", "fix": "Validate id via the existing validate_id before path construction in all three commands", "fixRisk": "low — rejects only ids that were never legitimate", "replicate": {"commands": ["sed -n '1,10p' src-tauri/src/commands/plugin_storage.rs"], "baselineObserved": "storage_file contains dir.join(format!(\"{plugin_id}.json\")) and no validation call"}, "fixStatus": "fixed", "fixCommit": "32d3e218", "fixTest": "src-tauri/src/commands/plugin_storage.rs::tests (4 tests)", "closureEvidence": {"commands": ["grep -n 'validate_id' src-tauri/src/commands/plugin_storage.rs"], "postObserved": "import + validate call leading all three commands"}},
-    {"id": "AEGIS-0011", "severity": "LOW", "status": "verified", "file": "src/services/sync.ts", "line": 826, "title": "SSE reconnect loop uses fixed 5s delay forever", "evidence": "_sseLoop: await new Promise((r) => setTimeout(r, 5_000)) with no growth/jitter/cap/reset", "fix": "Exponential backoff (jittered, capped) reset on successful connection; keep AbortSignal responsiveness", "fixRisk": "low-medium — reconnect cadence changes; tests must cover abort", "replicate": {"commands": ["sed -n '824,837p' src/services/sync.ts"], "baselineObserved": "fixed 5_000ms delay inside _sseLoop"}, "fixStatus": "fixed", "fixCommit": "753bf270", "fixTest": "tests/sseReconnectBackoff.test.ts (4 tests)", "closureEvidence": {"commands": ["grep -n 'setTimeout(r, 5_000)' src/services/sync.ts"], "postObserved": "empty (exit 1)"}},
-    {"id": "AEGIS-0001", "severity": "HIGH", "status": "verified", "file": "src-tauri/src/commands/http.rs", "line": 97, "title": "Unrestricted fetch primitives from webview", "evidence": "http_request/http_sse_start/plugin_fetch_url accept any http(s) URL; scheme check only; no allowlist/private-IP filter", "fix": "Central default-deny egress policy with per-feature allowlist ({server_url}, user sources); deny loopback/link-local for plugin calls", "fixRisk": "medium — risks breaking self-hosted instances/user-added plugin sources if allowlist wrong", "replicate": {"commands": ["sed -n '97,100p' src-tauri/src/commands/http.rs"], "baselineObserved": "only scheme validation before fetch"}},
-    {"id": "AEGIS-0002", "severity": "HIGH", "status": "verified", "file": "src/stores/marketplaceStore.ts", "line": 376, "title": "Plugin manifest not hash-pinned; catalog from mutable branch", "evidence": "manifest.json fetched fresh, only index.js/voltius.css sha256-verified; FIRST_PARTY_SOURCE is /main/ branch ref", "fix": "Tag-pinned catalog fetch + manifest hash pinning verified before consent dialog", "fixRisk": "medium — catalog publishing workflow must change in lockstep (publish-plugins.yml)", "replicate": {"commands": ["grep -n 'raw.githubusercontent' src/stores/marketplaceStore.ts", "sed -n '376,379p' src/stores/marketplaceStore.ts"], "baselineObserved": "branch-ref URL + comment acknowledging manifest not pinned"}},
-    {"id": "AEGIS-0007", "severity": "MEDIUM", "status": "verified", "file": "src/mcp/hostApi.ts", "line": 5, "title": "MCP bridge grants ALL_PERMISSIONS unauthenticated", "evidence": "PERMISSIONS = [...ALL_PERMISSIONS]; socket/pipe auth is filesystem permissions only", "fix": "Per-connection token/approval + least-privilege tool set", "fixRisk": "medium — changes MCP UX and client onboarding", "replicate": {"commands": ["sed -n '1,12p' src/mcp/hostApi.ts"], "baselineObserved": "ALL_PERMISSIONS spread into host API"}},
-    {"id": "AEGIS-0008", "severity": "MEDIUM", "status": "verified", "file": "src/utils/billing.ts", "line": 7, "title": "Session JWT appended to portal URL", "evidence": "app.voltius.app/account?token=<JWT> opened in external browser", "fix": "Server-issued short-lived one-time portal token (requires server change) or open without token", "fixRisk": "medium — requires server cooperation; UX change either way", "replicate": {"commands": ["sed -n '4,9p' src/utils/billing.ts"], "baselineObserved": "JWT embedded in URL"}},
-    {"id": "AEGIS-0004", "severity": "MEDIUM", "status": "verified", "file": "src-tauri/src/commands/sync.rs", "line": 494, "title": "Auto-updater enabled by default (missing prefs => true)", "evidence": "default_true serde default; Err(_) => true; loop checks every 4h in release builds (lib.rs:522-542)", "fix": "Consent-on-first-run or default-off; keep manual signed check", "fixRisk": "medium — product behavior change affecting update adoption", "replicate": {"commands": ["sed -n '494,502p' src-tauri/src/commands/sync.rs"], "baselineObserved": "missing/unreadable updater.json => enabled"}},
-    {"id": "AEGIS-0009", "severity": "MEDIUM", "status": "verified", "file": "src-tauri/src/commands/fs.rs", "line": 326, "title": "Unscoped fs_* IPC commands accept arbitrary absolute paths", "evidence": "fs_read_file/fs_write_file/fs_delete/fs_rename/fs_mkdir/fs_touch/fs_list_dir pass raw path; only *_home variants canonicalize", "fix": "Scope all fs commands or gate unscoped variants behind dialog flows", "fixRisk": "high — arbitrary-path editing is plausibly an intended editor feature; scoping may break workflows", "replicate": {"commands": ["sed -n '326,364p' src-tauri/src/commands/fs.rs"], "baselineObserved": "raw path passthrough"}},
-    {"id": "AEGIS-0003", "severity": "HIGH", "status": "verified", "file": ".github/workflows/release.yml", "line": 171, "title": "CI: zero SHA-pinned actions; curl|bash in privileged jobs", "evidence": "dtolnay/rust-toolchain@master in signing job; rclone install.sh|sudo bash in GPG-key job; unpinned cargo-llvm-cov", "fix": "SHA-pin all actions; version+checksum installs", "fixRisk": "low", "class": "never-touched (CI configuration) -> recommendation only"},
-    {"id": "AEGIS-0014", "severity": "LOW", "status": "verified", "file": "keystore/voltius-debug.keystore", "line": 1, "title": "Debug keystore + password committed", "evidence": "build.gradle.kts:20-25; release path env-driven", "fix": "CI guard asserting release config never references debug keystore", "fixRisk": "low", "class": "never-touched (CI) -> recommendation only"},
-    {"id": "AEGIS-0016", "severity": "LOW", "status": "verified", "file": "Dockerfile.tauri-headless", "line": 58, "title": "Dev images: unpinned tools, pnpm drift, :latest base", "evidence": "tauri-headless floats rustc + cargo install tauri-driver; Dockerfile.android pnpm 10.33 vs 11.5.2", "fix": "Mirror cross-compile pinning", "fixRisk": "low", "class": "build scripts untestable here -> recommendation only"},
-    {"id": "AEGIS-0006", "severity": "MEDIUM", "status": "verified", "file": "src/stores/marketplaceStore.ts", "line": 67, "title": "Remote catalogs from mutable branch refs", "evidence": "marketplace/snippets/changelog fetch /main/ refs on UI open", "fix": "Bundle locally, cache-first, tag-pinned refresh", "fixRisk": "low-medium", "class": "folded into R5 draft + R1 partially (changelog bundling deferred to draft)"},
-    {"id": "AEGIS-0010", "severity": "LOW", "status": "verified", "file": "src/services/account.ts", "line": 229, "title": "machine_fingerprint sent at registration", "evidence": "SHA-256(machine-uid/ANDROID_ID) in register body", "fix": "Random per-account device id + docs", "fixRisk": "medium — server may rely on fingerprint", "class": "open (needs server-side decision)"},
-    {"id": "AEGIS-0012", "severity": "LOW", "status": "verified", "file": "src-tauri/src/commands/fs.rs", "line": 288, "title": "PATH-lookup subprocess; tar extraction unhardened", "evidence": "tar via PATH; tar -x without symlink/bomb guards; unsanitized transfer_id in remote temp names", "fix": "Extraction hardening + id sanitization", "fixRisk": "medium — transfer paths are core workflows", "class": "open (draft deferred; risk of breaking SFTP transfers needs maintainer input)"},
-    {"id": "AEGIS-0013", "severity": "LOW", "status": "verified", "file": "src-tauri/src/commands/crypto.rs", "line": 23, "title": "Secrets transit IPC as cleartext JSON", "evidence": "derive_keys/secrets_unlock/ssh creds/state_export_raw", "fix": "Document as accepted trust boundary", "fixRisk": "none (docs)", "class": "open (documentation note in HANDOFF)"},
-    {"id": "AEGIS-0015", "severity": "LOW", "status": "verified", "file": "src-tauri/tauri.conf.json", "line": 25, "title": "CSP allows ws:/wss: to any host", "evidence": "connect-src includes bare ws: wss:", "fix": "Restrict to configured server origins", "fixRisk": "medium — self-hosted instances", "class": "folded into R4 draft"},
-    {"id": "AEGIS-0018", "severity": "LOW", "status": "verified", "file": "src-tauri/src/port_forward/socks.rs", "line": 12, "title": "SOCKS5 no-auth; pf bind_host configurable", "evidence": "no-auth negotiate; bind_host passthrough", "fix": "Consent on non-loopback binds; optional SOCKS auth", "fixRisk": "medium UX", "class": "open (feature UX decision)"},
-    {"id": "AEGIS-0017", "severity": "INFO", "status": "verified", "file": "-", "line": 0, "title": "No telemetry observed (positive attestation)", "evidence": "extensive search, no SDKs", "fix": "maintain", "fixRisk": "none", "class": "no action"}
+    {
+      "id": "AEGIS-0005",
+      "severity": "MEDIUM",
+      "status": "verified",
+      "file": "src/components/settings/sections/AboutSection.tsx",
+      "line": 10,
+      "title": "Latent api.iconify.design fetch for 3 unregistered icons",
+      "evidence": "simple-icons:github/x/kofi referenced in AboutSection.tsx:10-13 and WhatsNewModal.tsx:26-29; icons.ts:45-63 registers only termius/kalilinux/nginx/prometheus under simple-icons; CSP whitelists api.iconify.design (tauri.conf.json:25); icons.ts:1-4 comment claims no network requests",
+      "fix": "Use provably-local icons for all three links (lucide auto-subset or existing custom:github); drop api.iconify.design from CSP; correct the comment",
+      "fixRisk": "low — visual style of three link icons changes slightly",
+      "replicate": {
+        "commands": [
+          "grep -n 'api.iconify.design' src-tauri/tauri.conf.json",
+          "grep -rn 'simple-icons:(github|x|kofi)' src/components"
+        ],
+        "baselineObserved": "CSP line 25 contains https://api.iconify.design; 6 component lines reference the three unregistered icons"
+      },
+      "fixStatus": "fixed",
+      "fixCommit": "c568167d",
+      "fixTest": "tests/iconLocality.test.ts::icon locality",
+      "closureEvidence": {
+        "commands": [
+          "grep -n 'api.iconify.design' src-tauri/tauri.conf.json",
+          "grep -rn 'simple-icons:(github|x|kofi)' src/"
+        ],
+        "postObserved": "both empty (exit 1)"
+      }
+    },
+    {
+      "id": "AEGIS-0019",
+      "severity": "LOW",
+      "status": "verified",
+      "file": "src-tauri/src/commands/plugin_storage.rs",
+      "line": 4,
+      "title": "plugin_storage_* builds path from unvalidated plugin id",
+      "evidence": "storage_file() joins format!({plugin_id}.json) with no validation; plugins.rs:17-36 already has validate_id used by plugin_write_file",
+      "fix": "Validate id via the existing validate_id before path construction in all three commands",
+      "fixRisk": "low — rejects only ids that were never legitimate",
+      "replicate": {
+        "commands": [
+          "sed -n '1,10p' src-tauri/src/commands/plugin_storage.rs"
+        ],
+        "baselineObserved": "storage_file contains dir.join(format!(\"{plugin_id}.json\")) and no validation call"
+      },
+      "fixStatus": "fixed",
+      "fixCommit": "32d3e218",
+      "fixTest": "src-tauri/src/commands/plugin_storage.rs::tests (4 tests)",
+      "closureEvidence": {
+        "commands": [
+          "grep -n 'validate_id' src-tauri/src/commands/plugin_storage.rs"
+        ],
+        "postObserved": "import + validate call leading all three commands"
+      }
+    },
+    {
+      "id": "AEGIS-0011",
+      "severity": "LOW",
+      "status": "verified",
+      "file": "src/services/sync.ts",
+      "line": 826,
+      "title": "SSE reconnect loop uses fixed 5s delay forever",
+      "evidence": "_sseLoop: await new Promise((r) => setTimeout(r, 5_000)) with no growth/jitter/cap/reset",
+      "fix": "Exponential backoff (jittered, capped) reset on successful connection; keep AbortSignal responsiveness",
+      "fixRisk": "low-medium — reconnect cadence changes; tests must cover abort",
+      "replicate": {
+        "commands": [
+          "sed -n '824,837p' src/services/sync.ts"
+        ],
+        "baselineObserved": "fixed 5_000ms delay inside _sseLoop"
+      },
+      "fixStatus": "superseded",
+      "fixCommit": "753bf270",
+      "fixTest": "tests/sseReconnectBackoff.test.ts (4 tests)",
+      "closureEvidence": {
+        "commands": [
+          "grep -n 'setTimeout(r, 5_000)' src/services/sync.ts"
+        ],
+        "postObserved": "Offline edition 2026-08-31: the entire SSE/sync subsystem (src/services/sync.ts, nativeSseStream, realtime SSE loop) was REMOVED, which removes the finding outright; the R3 backoff fix (753bf270) lived in the deleted file. Stronger closure than the original fix."
+      }
+    },
+    {
+      "id": "AEGIS-0001",
+      "severity": "HIGH",
+      "status": "verified",
+      "file": "src-tauri/src/commands/http.rs",
+      "line": 97,
+      "title": "Unrestricted fetch primitives from webview",
+      "evidence": "http_request/http_sse_start/plugin_fetch_url accept any http(s) URL; scheme check only; no allowlist/private-IP filter",
+      "fix": "Central default-deny egress policy with per-feature allowlist ({server_url}, user sources); deny loopback/link-local for plugin calls",
+      "fixRisk": "medium — risks breaking self-hosted instances/user-added plugin sources if allowlist wrong",
+      "replicate": {
+        "commands": [
+          "sed -n '97,100p' src-tauri/src/commands/http.rs"
+        ],
+        "baselineObserved": "only scheme validation before fetch"
+      }
+    },
+    {
+      "id": "AEGIS-0002",
+      "severity": "HIGH",
+      "status": "verified",
+      "file": "src/stores/marketplaceStore.ts",
+      "line": 376,
+      "title": "Plugin manifest not hash-pinned; catalog from mutable branch",
+      "evidence": "manifest.json fetched fresh, only index.js/voltius.css sha256-verified; FIRST_PARTY_SOURCE is /main/ branch ref",
+      "fix": "Tag-pinned catalog fetch + manifest hash pinning verified before consent dialog",
+      "fixRisk": "medium — catalog publishing workflow must change in lockstep (publish-plugins.yml)",
+      "replicate": {
+        "commands": [
+          "grep -n 'raw.githubusercontent' src/stores/marketplaceStore.ts",
+          "sed -n '376,379p' src/stores/marketplaceStore.ts"
+        ],
+        "baselineObserved": "branch-ref URL + comment acknowledging manifest not pinned"
+      }
+    },
+    {
+      "id": "AEGIS-0007",
+      "severity": "MEDIUM",
+      "status": "verified",
+      "file": "src/mcp/hostApi.ts",
+      "line": 5,
+      "title": "MCP bridge grants ALL_PERMISSIONS unauthenticated",
+      "evidence": "PERMISSIONS = [...ALL_PERMISSIONS]; socket/pipe auth is filesystem permissions only",
+      "fix": "Per-connection token/approval + least-privilege tool set",
+      "fixRisk": "medium — changes MCP UX and client onboarding",
+      "replicate": {
+        "commands": [
+          "sed -n '1,12p' src/mcp/hostApi.ts"
+        ],
+        "baselineObserved": "ALL_PERMISSIONS spread into host API"
+      }
+    },
+    {
+      "id": "AEGIS-0008",
+      "severity": "MEDIUM",
+      "status": "verified",
+      "file": "src/utils/billing.ts",
+      "line": 7,
+      "title": "Session JWT appended to portal URL",
+      "evidence": "app.voltius.app/account?token=<JWT> opened in external browser",
+      "fix": "Server-issued short-lived one-time portal token (requires server change) or open without token",
+      "fixRisk": "medium — requires server cooperation; UX change either way",
+      "replicate": {
+        "commands": [
+          "sed -n '4,9p' src/utils/billing.ts"
+        ],
+        "baselineObserved": "JWT embedded in URL"
+      }
+    },
+    {
+      "id": "AEGIS-0004",
+      "severity": "MEDIUM",
+      "status": "verified",
+      "file": "src-tauri/src/commands/sync.rs",
+      "line": 494,
+      "title": "Auto-updater enabled by default (missing prefs => true)",
+      "evidence": "default_true serde default; Err(_) => true; loop checks every 4h in release builds (lib.rs:522-542)",
+      "fix": "Consent-on-first-run or default-off; keep manual signed check",
+      "fixRisk": "medium — product behavior change affecting update adoption",
+      "replicate": {
+        "commands": [
+          "sed -n '494,502p' src-tauri/src/commands/sync.rs"
+        ],
+        "baselineObserved": "missing/unreadable updater.json => enabled"
+      }
+    },
+    {
+      "id": "AEGIS-0009",
+      "severity": "MEDIUM",
+      "status": "verified",
+      "file": "src-tauri/src/commands/fs.rs",
+      "line": 326,
+      "title": "Unscoped fs_* IPC commands accept arbitrary absolute paths",
+      "evidence": "fs_read_file/fs_write_file/fs_delete/fs_rename/fs_mkdir/fs_touch/fs_list_dir pass raw path; only *_home variants canonicalize",
+      "fix": "Scope all fs commands or gate unscoped variants behind dialog flows",
+      "fixRisk": "high — arbitrary-path editing is plausibly an intended editor feature; scoping may break workflows",
+      "replicate": {
+        "commands": [
+          "sed -n '326,364p' src-tauri/src/commands/fs.rs"
+        ],
+        "baselineObserved": "raw path passthrough"
+      }
+    },
+    {
+      "id": "AEGIS-0003",
+      "severity": "HIGH",
+      "status": "verified",
+      "file": ".github/workflows/release.yml",
+      "line": 171,
+      "title": "CI: zero SHA-pinned actions; curl|bash in privileged jobs",
+      "evidence": "dtolnay/rust-toolchain@master in signing job; rclone install.sh|sudo bash in GPG-key job; unpinned cargo-llvm-cov",
+      "fix": "SHA-pin all actions; version+checksum installs",
+      "fixRisk": "low",
+      "class": "never-touched (CI configuration) -> recommendation only"
+    },
+    {
+      "id": "AEGIS-0014",
+      "severity": "LOW",
+      "status": "verified",
+      "file": "keystore/voltius-debug.keystore",
+      "line": 1,
+      "title": "Debug keystore + password committed",
+      "evidence": "build.gradle.kts:20-25; release path env-driven",
+      "fix": "CI guard asserting release config never references debug keystore",
+      "fixRisk": "low",
+      "class": "never-touched (CI) -> recommendation only"
+    },
+    {
+      "id": "AEGIS-0016",
+      "severity": "LOW",
+      "status": "verified",
+      "file": "Dockerfile.tauri-headless",
+      "line": 58,
+      "title": "Dev images: unpinned tools, pnpm drift, :latest base",
+      "evidence": "tauri-headless floats rustc + cargo install tauri-driver; Dockerfile.android pnpm 10.33 vs 11.5.2",
+      "fix": "Mirror cross-compile pinning",
+      "fixRisk": "low",
+      "class": "build scripts untestable here -> recommendation only"
+    },
+    {
+      "id": "AEGIS-0006",
+      "severity": "MEDIUM",
+      "status": "verified",
+      "file": "src/stores/marketplaceStore.ts",
+      "line": 67,
+      "title": "Remote catalogs from mutable branch refs",
+      "evidence": "marketplace/snippets/changelog fetch /main/ refs on UI open",
+      "fix": "Bundle locally, cache-first, tag-pinned refresh",
+      "fixRisk": "low-medium",
+      "class": "folded into R5 draft + R1 partially (changelog bundling deferred to draft)"
+    },
+    {
+      "id": "AEGIS-0010",
+      "severity": "LOW",
+      "status": "verified",
+      "file": "src/services/account.ts",
+      "line": 229,
+      "title": "machine_fingerprint sent at registration",
+      "evidence": "SHA-256(machine-uid/ANDROID_ID) in register body",
+      "fix": "Random per-account device id + docs",
+      "fixRisk": "medium — server may rely on fingerprint",
+      "class": "open (needs server-side decision)"
+    },
+    {
+      "id": "AEGIS-0012",
+      "severity": "LOW",
+      "status": "verified",
+      "file": "src-tauri/src/commands/fs.rs",
+      "line": 288,
+      "title": "PATH-lookup subprocess; tar extraction unhardened",
+      "evidence": "tar via PATH; tar -x without symlink/bomb guards; unsanitized transfer_id in remote temp names",
+      "fix": "Extraction hardening + id sanitization",
+      "fixRisk": "medium — transfer paths are core workflows",
+      "class": "open (draft deferred; risk of breaking SFTP transfers needs maintainer input)"
+    },
+    {
+      "id": "AEGIS-0013",
+      "severity": "LOW",
+      "status": "verified",
+      "file": "src-tauri/src/commands/crypto.rs",
+      "line": 23,
+      "title": "Secrets transit IPC as cleartext JSON",
+      "evidence": "derive_keys/secrets_unlock/ssh creds/state_export_raw",
+      "fix": "Document as accepted trust boundary",
+      "fixRisk": "none (docs)",
+      "class": "open (documentation note in HANDOFF)"
+    },
+    {
+      "id": "AEGIS-0015",
+      "severity": "LOW",
+      "status": "verified",
+      "file": "src-tauri/tauri.conf.json",
+      "line": 25,
+      "title": "CSP allows ws:/wss: to any host",
+      "evidence": "connect-src includes bare ws: wss:",
+      "fix": "Restrict to configured server origins",
+      "fixRisk": "medium — self-hosted instances",
+      "class": "folded into R4 draft"
+    },
+    {
+      "id": "AEGIS-0018",
+      "severity": "LOW",
+      "status": "verified",
+      "file": "src-tauri/src/port_forward/socks.rs",
+      "line": 12,
+      "title": "SOCKS5 no-auth; pf bind_host configurable",
+      "evidence": "no-auth negotiate; bind_host passthrough",
+      "fix": "Consent on non-loopback binds; optional SOCKS auth",
+      "fixRisk": "medium UX",
+      "class": "open (feature UX decision)"
+    },
+    {
+      "id": "AEGIS-0017",
+      "severity": "INFO",
+      "status": "verified",
+      "file": "-",
+      "line": 0,
+      "title": "No telemetry observed (positive attestation)",
+      "evidence": "extensive search, no SDKs",
+      "fix": "maintain",
+      "fixRisk": "none",
+      "class": "no action"
+    }
   ],
   "fixStatusSummary": {
     "AEGIS-0001": "human-gated (draft: fix/units/R4-http-egress-policy.md)",

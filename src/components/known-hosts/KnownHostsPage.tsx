@@ -4,7 +4,6 @@ import { useKnownHostStore } from "@/stores/knownHostStore";
 import { useVaultStore } from "@/stores/vaultStore";
 import { useAccessibleVaultIds } from "@/hooks/useAccessibleVaultIds";
 import { useUIStore } from "@/stores/uiStore";
-import { usePermissions } from "@/hooks/usePermission";
 import { useDragSelection } from "@/hooks/useDragSelection";
 import { useListKeyNav } from "@/hooks/useListKeyNav";
 import { usePageBulkActions } from "@/hooks/usePageBulkActions";
@@ -14,6 +13,7 @@ import { KnownHostCard } from "./KnownHostCard";
 import { KnownHostsToolbar } from "./KnownHostsToolbar";
 import type { KnownHost, VaultOption } from "@/types";
 import type { LayoutMode, SortMode } from "@/components/shared/ToolbarViewControls";
+import { usePermissions } from "@/hooks/usePermissions";
 
 function sortHosts(hosts: KnownHost[], mode: SortMode): KnownHost[] {
   return [...hosts].sort((a, b) => {

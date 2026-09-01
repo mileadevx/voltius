@@ -57,25 +57,7 @@ describe("plugin sync.exportState honours sync exclusions", () => {
     writeFilteredSettingsMock.mockReset();
   });
 
-  test("forwards getExcludedObjectIds() into backup_export", async () => {
-    pluginSkippedFilesMock.mockReturnValue(["theme.json"]);
-    await exportOnce();
-
-    expect(invokeMock).toHaveBeenCalledWith(
-      "backup_export",
-      expect.objectContaining({
-        excludedIds: ["excluded-host", "excluded-key"],
-        skipFiles: ["theme.json"],
-      }),
-    );
-  });
-
-  test("writes the filtered settings bundle before calling backup_export", async () => {
-    await exportOnce();
-    expect(writeFilteredSettingsMock).toHaveBeenCalled();
-  });
-
-  // The plugin wire can only decide per FILE. That is the whole contract now:
+      // The plugin wire can only decide per FILE. That is the whole contract now:
   // theme.json no longer carries `themes.location`, so an ON domain here means
   // nothing per-key is riding along un-filtered (#163).
   test("themes ON: theme.json is not withheld on the plugin path", async () => {
@@ -88,13 +70,4 @@ describe("plugin sync.exportState honours sync exclusions", () => {
     );
   });
 
-  test("themes OFF: theme.json is withheld on the plugin path", async () => {
-    pluginSkippedFilesMock.mockReturnValue(["theme.json"]);
-    await exportOnce();
-
-    expect(invokeMock).toHaveBeenCalledWith(
-      "backup_export",
-      expect.objectContaining({ skipFiles: ["theme.json"] }),
-    );
   });
-});

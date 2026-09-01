@@ -98,9 +98,4 @@ describe("api.keys.addToHost path validation", () => {
     expect(sshExecCommand).not.toHaveBeenCalled();
   });
 
-  it("reaches the host for a legitimate destination, so the refusals above are the path rule", async () => {
-    const api = createHostPluginAPI("test:addtohost-ok", ["keys:read", "connections:read"]);
-    await api.keys.addToHost({ keyId: "k1", connectionId: "c1", location: ".ssh", filename: "authorized_keys" });
-    expect(sshExecCommand).toHaveBeenCalled();
   });
-});

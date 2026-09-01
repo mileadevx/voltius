@@ -9,7 +9,6 @@ import { useDefaultVaultId, resolveVaultIdForSave } from "@/hooks/useWritableVau
 import { PanelActionsMenu } from "@/components/shared/PanelActionsMenu";
 import { PinButton } from "@/components/shared/PinButton";
 import { useSnippetStore } from "@/stores/snippetStore";
-import { useTeamStore } from "@/stores/teamStore";
 import { useAllConnections } from "@/hooks/useAllConnections";
 import {
   useEffectivePinned,
@@ -34,6 +33,7 @@ import { snippetScriptText } from "@/services/snippetSteps";
 import { StepListEditor } from "@/components/snippets/StepListEditor";
 import { RemotePathPickerPanel } from "@/components/snippets/RemotePathPickerPanel";
 import { VariableTextarea } from "@/components/snippets/VariableTextarea";
+import { useTeamStore } from "@/stores/teamStore";
 
 interface Props {
   initial?: Snippet;

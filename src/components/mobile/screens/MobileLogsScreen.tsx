@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
 import { useAuditStore } from "@/stores/auditStore";
-import { usePermissions } from "@/hooks/usePermission";
 import { useSelectedAuditContext } from "@/hooks/useAuditContext";
 import { AuditGate } from "@/components/logs/AuditGate";
 import { AuditTimeline } from "@/components/logs/AuditTimeline";
@@ -10,6 +9,7 @@ import { applyAuditLogSearch } from "@/components/logs/auditLogToolbarUtils";
 import MobilePanelHeader from "@/components/mobile/panels/MobilePanelHeader";
 import MobileFilterBar from "@/components/mobile/MobileFilterBar";
 import LogsExportSheet from "@/components/mobile/sheets/LogsExportSheet";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function MobileLogsScreen() {
   const { t } = useTranslation();

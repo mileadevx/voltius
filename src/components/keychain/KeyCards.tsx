@@ -10,13 +10,13 @@ import type { SshKey, Identity, VaultOption } from "@/types";
 import { useUIContributions } from "@/hooks/useUIContributions";
 import { useSyncPrefsStore } from "@/stores/syncPrefsStore";
 import type { ContextMenuItem } from "@/components/shared/ContextMenu";
-import { usePermissions } from "@/hooks/usePermission";
 import { vaultMenuItems } from "@/utils/vaultMenuItems";
 import { getShortcutHint } from "@/stores/shortcutStore";
 import { clipboardMenuItems } from "@/utils/clipboardMenuItems";
 import { useKeyStore } from "@/stores/keyStore";
 import { useIdentityStore } from "@/stores/identityStore";
 import { useTeamStore } from "@/stores/teamStore";
+import { usePermissions } from "@/hooks/usePermissions";
 import {
   useEffectivePinned,
   useEffectivePinSource,

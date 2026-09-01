@@ -6,12 +6,12 @@ import { ConnectionAvatar } from "@/components/shared/ConnectionAvatar";
 import { useConnectionStore } from "@/stores/connectionStore";
 import { useHostPingStore } from "@/stores/hostPingStore";
 import { useToggle } from "@/stores/toggleSettingsStore";
+import { useTeamStore } from "@/stores/teamStore";
 import {
   useEffectivePinned,
   useEffectivePinSource,
   nextPersonalPinValue,
 } from "@/hooks/useEffectivePinned";
-import { useTeamStore } from "@/stores/teamStore";
 
 function isSerialConn(c: Connection): boolean {
   return c.connection_type === "serial" || !!c.serial_port;

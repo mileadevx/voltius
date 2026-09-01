@@ -1,12 +1,11 @@
 import { create } from "zustand";
 import type { PortForwardingRule, PortForwardingRuleFormData } from "@/types";
 import * as api from "@/services/portForwardingRules";
-import { scheduleSync } from "@/services/sync";
 import { isServerMode } from "@/services/account";
 import { reportAuditMutation } from "@/services/auditMutations";
 import { useSyncPrefsStore } from "@/stores/syncPrefsStore";
 import { isTeamVaultId, upsertById, findTeamEntry, setTeamMapEntry, clearTeamMapEntry, upsertInTeamMap, removeFromTeamMap } from "@/stores/teamVaultMap";
-import { removeTeamVaultObject, saveTeamVaultObject } from "@/services/teamObjectPersistence";
+import { removeTeamVaultObject, saveTeamVaultObject , scheduleSync } from "@/services/teamObjectPersistence";
 
 function toFormData(rule: PortForwardingRule, vaultId = rule.vault_id): PortForwardingRuleFormData {
   return {

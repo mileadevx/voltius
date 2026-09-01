@@ -1,7 +1,7 @@
 import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
-import { usePermissions } from "@/hooks/usePermission";
 import type { AuditContext } from "@/services/auditContext";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface Props {
   context: AuditContext | null;

@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/shallow";
 import { useSnippetFolderStore } from "@/stores/snippetFolderStore";
-import { useTeamStore } from "@/stores/teamStore";
 import type { Folder } from "@/types";
+import { useTeamStore } from "@/stores/teamStore";
 
 export function useAllSnippetFolders(): Folder[] {
   const personal = useSnippetFolderStore((s) => s.folders);

@@ -9,7 +9,6 @@ import { OverflowTagList } from "@/components/shared/OverflowTagList";
 import { type ContextMenuItem } from "@/components/shared/ContextMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { MiniAvatar } from "@/components/shared/AvatarStack";
-import { useConnectionPresence } from "@/hooks/useConnectionPresence";
 import { useUIContributions } from "@/hooks/useUIContributions";
 import { useSyncPrefsStore } from "@/stores/syncPrefsStore";
 import { buildConnectionMenuItems } from "@/utils/connectionMenuItems";
@@ -17,11 +16,12 @@ import { useConnectionStore, connectionToFormData } from "@/stores/connectionSto
 import { useHostPingStore } from "@/stores/hostPingStore";
 import { useToggle } from "@/stores/toggleSettingsStore";
 import { useUIStore } from "@/stores/uiStore";
-import { useTeamStore } from "@/stores/teamStore";
 import { connectionDisplayName } from "@/utils/connectionDisplayName";
 import { writeClipboard } from "@/utils/clipboard";
 import { useNotificationStore } from "@/stores/notificationStore";
+import { useTeamStore } from "@/stores/teamStore";
 import type { TeamMember } from "@/stores/teamStore";
+import { useConnectionPresence } from "@/hooks/useConnectionPresence";
 import {
   useEffectivePinned,
   useEffectivePinSource,

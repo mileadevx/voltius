@@ -4,7 +4,6 @@ import { Icon } from "@iconify/react";
 import { useRipple } from "@/hooks/useRipple";
 import { useConnectionStore } from "@/stores/connectionStore";
 import { addKeyToHost, DEFAULT_EXPORT_SCRIPT } from "@/services/keyExport";
-import { ensurePublicKey } from "@/services/publicKeyStore";
 import { useNotificationStore } from "@/stores/notificationStore";
 import { statusSurface } from "@/components/shared/statusSurface";
 import {
@@ -18,6 +17,7 @@ import { AvatarTile } from "@/components/shared/AvatarTile";
 import { KeyCardContent } from "./KeyCards";
 import type { SortMode } from "@/components/shared/ToolbarViewControls";
 import type { SshKey } from "@/types";
+import { ensurePublicKey } from "@/services/publicKeyStore";
 
 // ─────────────────────────────────────────────────────────────────
 // sortByMode helper (used by KeychainPage for keys/identities)

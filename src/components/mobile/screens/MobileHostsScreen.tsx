@@ -23,7 +23,6 @@ import FolderActionsSheet from "@/components/mobile/sheets/FolderActionsSheet";
 import AddChoiceSheet from "@/components/mobile/sheets/AddChoiceSheet";
 import type { Connection, Folder } from "@/types";
 import MobileHeader from "../MobileHeader";
-import MobileRemoteDeviceSessions from "../MobileRemoteDeviceSessions";
 
 function MobileHostRow({
   c,
@@ -176,7 +175,6 @@ export default function MobileHostsScreen() {
       </div>
       <MobileFolderBreadcrumb path={nav.folderPath} onNavigate={(i) => (i < 0 ? nav.navigateToRoot() : nav.navigateTo(i))} />
       <div className="flex-1 overflow-y-auto">
-        {!nav.activeFolderId && <MobileRemoteDeviceSessions />}
         {!search && subFolders.map((f) => (
           <MobileFolderRow
             key={f.id}

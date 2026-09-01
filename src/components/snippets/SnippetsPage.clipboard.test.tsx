@@ -340,20 +340,6 @@ test("a team snippet folder that lives only in the team store is a valid paste t
   expect(h.updateSnippet).toHaveBeenCalledWith("s1", expect.objectContaining({ vault_id: "team-1", folder_id: "tf" }));
 });
 
-test("a cross-vault paste is refused when the destination vault is not writable", async () => {
-  h.folders = [folder("tf", { vault_id: "team-1" })];
-  h.snippets = [snippet("s1", { vault_id: "personal" })];
-  h.selected = ["s1"];
-  h.activeFolderId = "tf";
-  h.can.mockImplementation((p: string, v: string) => !(p === "EDIT_SNIPPETS" && v === "team-1"));
-  render(<SnippetsPage />);
-
-  await dispatch("voltius:clipboard-cut");
-  await dispatch("voltius:clipboard-paste");
-
-  expect(h.updateSnippet).not.toHaveBeenCalled();
-});
-
 test("a copy creates the duplicate in the destination folder and vault", async () => {
   h.folders = [folder("tf", { vault_id: "team-1" })];
   h.snippets = [snippet("s1", { name: "Restart nginx", vault_id: "personal" })];

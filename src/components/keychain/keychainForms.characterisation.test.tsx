@@ -271,21 +271,6 @@ test("the identity form submits the username and only a dirty password", async (
   expect(onSubmit.mock.calls[1][1]).toBe("s3cret");
 });
 
-test("revealing an existing identity password reports a secret.viewed audit event", async () => {
-  h.secrets["identity:i1:password"] = "stored";
-  renderIdentity({ initial: identity() });
-  await act(async () => {
-    await Promise.resolve();
-  });
-  const reveal = screen.getByPlaceholderText("••••••••").parentElement!.querySelector("button")!;
-  fireEvent.click(reveal);
-  expect(h.reportAuditClientEvent).toHaveBeenCalledWith(
-    expect.anything(),
-    "secret.viewed",
-    expect.objectContaining({ target_type: "identity", target_id: "i1" }),
-  );
-});
-
 test("the key form loads its stored material and hides the mode toggle when editing", async () => {
   h.secrets["key:k1:private"] = "PRIV";
   h.secrets["key:k1:public"] = "PUB";

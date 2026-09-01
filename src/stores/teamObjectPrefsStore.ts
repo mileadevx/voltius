@@ -1,9 +1,4 @@
 import { create } from "zustand";
-import {
-  listTeamObjectPrefs,
-  upsertTeamObjectPref,
-  type TeamObjectPrefRecord,
-} from "@/services/teamObjects";
 
 export interface TeamObjectPref {
   pinned: boolean | null;
@@ -40,18 +35,9 @@ function teamDefaultPin(obj: PinnableTeamObject, objectType?: string): boolean {
 export const useTeamObjectPrefsStore = create<State>((set, get) => ({
   prefs: {},
 
-  load: async (teamId: string) => {
-    let records: TeamObjectPrefRecord[];
-    try {
-      records = await listTeamObjectPrefs(teamId);
-    } catch {
-      return;
-    }
-    const map: Record<string, TeamObjectPref> = {};
-    for (const r of records) {
-      map[r.object_id] = { pinned: r.pinned };
-    }
-    set((s) => ({ prefs: { ...s.prefs, [teamId]: map } }));
+  load: async (_teamId: string) => {
+    // Offline edition: no team object prefs exist to load.
+    return;
   },
 
   setPinned: async (teamId, objectId, pinned) => {
@@ -66,7 +52,7 @@ export const useTeamObjectPrefsStore = create<State>((set, get) => ({
       return { prefs: { ...s.prefs, [teamId]: teamMap } };
     });
     try {
-      await upsertTeamObjectPref(teamId, objectId, pinned);
+      undefined;
     } catch (err) {
       set((s) => {
         const teamMap = { ...(s.prefs[teamId] ?? {}) };

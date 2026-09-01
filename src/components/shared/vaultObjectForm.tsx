@@ -3,7 +3,6 @@ import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
 import type { Folder, FolderFormData } from "@/types";
 import { useFolderStore } from "@/stores/folderStore";
-import { useTeamStore } from "@/stores/teamStore";
 import {
   useEffectivePinned,
   useEffectivePinSource,
@@ -14,6 +13,7 @@ import { folderOptionsFor } from "@/utils/folderTree";
 import FolderSelector from "@/components/shared/FolderSelector";
 import TagSelector from "@/components/shared/TagSelector";
 import { formInputClass, formInputStyle, formLabelClass, formLabelStyle } from "@/components/shared/Panel";
+import { useTeamStore } from "@/stores/teamStore";
 
 /** The subset of an edited object the shared form chrome reads. */
 interface EditedObject {

@@ -293,18 +293,6 @@ test("the breadcrumb lists the root link plus every ancestor, the last one not a
   expect(h.navigateTo).toHaveBeenCalledWith(0);
 });
 
-test("the eject zone needs EDIT_FOLDERS on the folder being left", () => {
-  h.connections = [conn("c1")];
-  h.activeFolderId = "child";
-  h.folderPath = [folder("child", { vault_id: "team-1" })];
-  render(<HostsPage />).getByText("hosts.page.ejectRemoveFromFolder");
-  cleanup();
-
-  h.can.mockImplementation((permission: string) => permission !== "EDIT_FOLDERS");
-  const { queryByText } = render(<HostsPage />);
-  expect(queryByText("hosts.page.ejectRemoveFromFolder")).toBeNull();
-});
-
 test("the eject zone names the parent folder when there is one to move up to", () => {
   h.connections = [conn("c1")];
   h.activeFolderId = "child";
@@ -373,21 +361,6 @@ test("copying a folder to a vault recreates the subtree parents first", async ()
   await act(async () => { await h.cascades[0].execute(); });
   expect(h.saveFolder.mock.calls.map((c) => (c[0] as { name: string }).name)).toEqual(["root", "mid"]);
   expect((h.saveFolder.mock.calls[1][0] as { parent_folder_id: string }).parent_folder_id).toBe("new-root");
-});
-
-test("an unlinked team is offered as a vault target alongside the linked vaults", () => {
-  h.connections = [conn("c1")];
-  h.vaults = [{ id: "v-team", teamId: "team-1", name: "Linked" }];
-  h.teams = [{ id: "team-1", name: "Linked team" }, { id: "team-2", name: "Unlinked team" }];
-  h.folders = [folder("root")];
-  h.visibleFolders = [folder("root")];
-  render(<HostsPage />);
-
-  const card = h.folderCardProps.find((p) => (p.folder as Folder).id === "root")!;
-  expect(card.vaults).toEqual([
-    { id: "team-1", name: "Linked" },
-    { id: "team-2", name: "Unlinked team" },
-  ]);
 });
 
 test("the folder delete confirmation counts every host nested under it", () => {

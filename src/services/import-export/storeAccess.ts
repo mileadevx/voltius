@@ -5,10 +5,10 @@ import { useFolderStore } from "@/stores/folderStore";
 import { useSnippetStore } from "@/stores/snippetStore";
 import { useSnippetFolderStore } from "@/stores/snippetFolderStore";
 import { usePortForwardingStore } from "@/stores/portForwardingStore";
-import { useTeamStore } from "@/stores/teamStore";
 import type { Vault } from "@/stores/vaultStore";
 import type { Snippet } from "@/types";
 import type { ImportStores, ReloadFns } from "./context";
+import { useTeamStore } from "@/stores/teamStore";
 
 /** Personal snippets plus every team's, last write winning on a shared id. */
 export function mergeSnippets(

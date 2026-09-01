@@ -7,11 +7,11 @@ import { useIdentityStore } from "@/stores/identityStore";
 import { useNotificationStore } from "@/stores/notificationStore";
 import { useFolderStore } from "@/stores/folderStore";
 import { useAllFolders } from "@/hooks/useAllFolders";
-import { ensurePublicKey } from "@/services/publicKeyStore";
 import { writeClipboard } from "@/utils/clipboard";
 import { buildMoveTargets } from "@/components/mobile/folders/mobileFolderCore";
 import type { SshKey, Identity } from "@/types";
 import { SheetActionRow, type SheetAction } from "./SheetActionRow";
+import { ensurePublicKey } from "@/services/publicKeyStore";
 
 type Mode = "menu" | "confirm-delete" | "move-folder";
 

@@ -1,6 +1,6 @@
-const CHANGELOG_URL =
-  "https://raw.githubusercontent.com/VoltiusApp/voltius/main/CHANGELOG.md";
-const CACHE_KEY = "voltius-changelog-cache";
+// Offline edition: the changelog ships inside the app bundle — no network
+// fetch, no cache fallback needed.
+import changelogText from "../../CHANGELOG.md?raw";
 
 export interface ChangelogGroup {
   label: string;
@@ -13,44 +13,9 @@ export interface ChangelogEntry {
   groups: ChangelogGroup[];
 }
 
-interface Cache {
-  fetchedAt: number;
-  raw: string;
-}
-
-let memo: string | null = null;
-
-function readCache(): string | null {
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    return (JSON.parse(raw) as Cache).raw ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function writeCache(raw: string) {
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ fetchedAt: Date.now(), raw } satisfies Cache));
-  } catch {
-    /* storage full / unavailable — non-fatal */
-  }
-}
-
-/** Fetch the raw CHANGELOG.md, caching the result. Falls back to cache when offline. */
+/** The bundled raw CHANGELOG.md. */
 export async function fetchChangelog(): Promise<string | null> {
-  if (memo) return memo;
-  try {
-    const res = await fetch(CHANGELOG_URL, { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const raw = await res.text();
-    memo = raw;
-    writeCache(raw);
-    return raw;
-  } catch {
-    return readCache();
-  }
+  return changelogText;
 }
 
 const ENTRY_RE = /^##\s+\[(?<version>[^\]]+)\]\s*-\s*(?<date>.+)$/;
@@ -116,15 +81,7 @@ export function cmpSemver(a: string, b: string): number {
   return 0;
 }
 
-/** A "feature version" bucket: pre-1.0 the minor counts, otherwise the major. */
-export function featureVersion(v: string): string {
-  const [maj, min] = parseSemver(v);
-  return maj === 0 ? `0.${min}` : `${maj}`;
-}
-
-/** True when a belongs to a newer feature bucket than b. */
+/** True when feature version a is newer than b. */
 export function isNewerFeature(a: string, b: string): boolean {
-  const [aMaj, aMin] = parseSemver(a);
-  const [bMaj, bMin] = parseSemver(b);
-  return aMaj !== bMaj ? aMaj > bMaj : aMin > bMin;
+  return cmpSemver(a, b) > 0;
 }

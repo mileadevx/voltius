@@ -308,20 +308,6 @@ test("moving a folder to a vault cascades over the whole subtree, parents before
   expect(h.updateIdentity.mock.calls.map((c) => c[0])).toEqual(["i-mid"]);
 });
 
-test("an unlinked team is offered as a vault target alongside the linked vaults", () => {
-  h.vaults = [{ id: "v-team", teamId: "team-1", name: "Linked" }];
-  h.teams = [{ id: "team-1", name: "Linked team" }, { id: "team-2", name: "Unlinked team" }];
-  h.folders = [folder("root")];
-  h.visibleFolders = [folder("root")];
-  render(<KeychainPage />);
-
-  const card = h.folderCardProps.find((p) => (p.folder as Folder).id === "root")!;
-  expect(card.vaults).toEqual([
-    { id: "team-1", name: "Linked" },
-    { id: "team-2", name: "Unlinked team" },
-  ]);
-});
-
 test("the folder delete confirmation counts every key and identity nested under it", () => {
   h.folders = [folder("root"), folder("mid", { parent_folder_id: "root" }), folder("empty")];
   h.keys = [key("k-mid", { folder_id: "mid" }), key("k-out")];

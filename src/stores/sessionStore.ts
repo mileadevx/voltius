@@ -26,8 +26,6 @@ import { storeSecret, getSecret } from "@/services/vault";
 import { vaultErrorCode, type VaultErrorCode } from "@/services/vaultErrors";
 import { saveTeamVaultSecretForVault } from "@/services/teamVaultSecrets";
 import { useIdentityStore } from "@/stores/identityStore";
-import { auditContextForVaultId } from "@/services/auditContextResolver";
-import { reportAuditClientEvent, type ClientAuditAction } from "@/services/auditReporter";
 import { useConnectionStore, connectionToFormData } from "./connectionStore";
 import { findSavedHostMatch } from "./savedHostMatch";
 import { useUIStore } from "./uiStore";
@@ -100,12 +98,9 @@ function findConnection(connectionId: string): Connection | undefined {
   );
 }
 
-function reportConnectionAudit(connection: Connection, action: ClientAuditAction): void {
-  reportAuditClientEvent(auditContextForVaultId(connection.vault_id), action, {
-    target_type: "connection",
-    target_id: connection.id,
-    target_name: connection.name?.trim() || `${connection.username}@${connection.host}:${connection.port}`,
-  });
+type ClientAuditAction = string;
+function reportConnectionAudit(_connection: Connection, _action: ClientAuditAction): void {
+  // Offline edition: connection audit events are not reported to a server.
 }
 
 async function buildSshConnectOptions(
@@ -772,7 +767,6 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
       })();
     } else {
       const connection = session?.connectionId ? findConnection(session.connectionId) : undefined;
-      const persist = !!session?.persist;
       const wasAttached = session?.status === "connected";
       // The tab closes immediately; kill/tombstone resolve in the background.
       // Shared sessions: another device listing this session means close only
@@ -780,7 +774,6 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
       // there (host-side count), and confirms with the kill sentinel — only a
       // confirmed kill publishes the tombstone.
       void (async () => {
-        let killed = false;
         const postCmd = connection ? resolveHostCommand(connection, "post") : null;
         try {
           if (connection && postCmd?.kind === "snippet") {
@@ -789,27 +782,15 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
         } finally {
           try {
             let kill = true;
-            if (persist) {
-              const { otherDeviceListsSession } = await import("./crossDeviceSessionsStore");
-              kill = !otherDeviceListsSession(sessionId);
-            }
-            killed = await sshDisconnect(
+            await sshDisconnect(
               sessionId,
               postCmd?.kind === "inline" ? postCmd.text : undefined,
               kill,
               wasAttached,
             );
           } catch {
-            // best effort; an unreachable host means nothing was killed
+            // best effort; an unreachable host means nothing was _killed
           }
-        }
-        if (persist && killed) {
-          const [{ useCrossDeviceSessionsStore }, { publishLiveSessionsNow }] = await Promise.all([
-            import("./crossDeviceSessionsStore"),
-            import("@/services/liveSessionPublisher"),
-          ]);
-          useCrossDeviceSessionsStore.getState().markClosed(sessionId);
-          publishLiveSessionsNow();
         }
         if (connection) reportConnectionAudit(connection, "connection.ended");
       })();
@@ -925,11 +906,6 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
       void runHostCommand(connection, "pre", sessionId, "ssh");
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes("SESSION_ENDED")) {
-        const { sessionEnded } = await import("@/services/crossDeviceSessions");
-        sessionEnded(sessionId);
-        return;
-      }
       markSessionError(set, sessionId, msg);
     }
   },

@@ -1,6 +1,5 @@
 import { getPaneSessionIds, useLayoutStore } from "@/stores/layoutStore";
 import { useSessionStore } from "@/stores/sessionStore";
-import { useTeamSessionStore } from "@/stores/teamSessionStore";
 import type { TerminalSession } from "@/types";
 
 /**
@@ -14,7 +13,7 @@ import type { TerminalSession } from "@/types";
  */
 export function broadcastTargets(): TerminalSession[] {
   const sessions = useSessionStore.getState().sessions;
-  const mpConnections = useTeamSessionStore.getState().connections;
+  const mpConnections: Record<string, { controlHolder: string; myUserId: string }> = {}; // offline edition: no multiplayer
   const targets: TerminalSession[] = [];
   for (const targetId of getPaneSessionIds(useLayoutStore.getState().root)) {
     const target = sessions.find((s) => s.id === targetId);

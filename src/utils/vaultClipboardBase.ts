@@ -2,9 +2,9 @@ import type { Folder } from "@/types";
 import type { NavItem } from "@/stores/uiStore";
 import type { VaultClipboardKind } from "@/stores/vaultClipboardStore";
 import type { PageClipboardAdapter } from "@/hooks/usePageClipboard";
-import type { Permission } from "@/hooks/usePermission";
 import { descendantFolders } from "@/utils/folderTree";
 import { folderNameIsFree } from "@/utils/cloneName";
+import type { Permission } from "@/services/permissions";
 
 /** The minimum a page's objects have to expose to be cut, copied and pasted. */
 interface ClipboardItem {

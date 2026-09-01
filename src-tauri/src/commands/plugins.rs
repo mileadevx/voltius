@@ -1,5 +1,4 @@
 use crate::storage::config::config_dir;
-use reqwest;
 use std::path::PathBuf;
 
 include!(concat!(env!("OUT_DIR"), "/seeded_plugins.rs"));
@@ -91,20 +90,6 @@ pub fn plugin_delete(id: String) -> Result<(), String> {
         std::fs::remove_dir_all(path).map_err(|e| e.to_string())?;
     }
     Ok(())
-}
-
-/// Fetch a URL from the Rust backend (bypasses webview CORS restrictions)
-#[tauri::command]
-pub async fn plugin_fetch_url(url: String) -> Result<String, String> {
-    let client = reqwest::Client::builder()
-        .user_agent("Voltius")
-        .build()
-        .map_err(|e| e.to_string())?;
-    let resp = client.get(&url).send().await.map_err(|e| e.to_string())?;
-    if !resp.status().is_success() {
-        return Err(format!("HTTP {}", resp.status()));
-    }
-    resp.text().await.map_err(|e| e.to_string())
 }
 
 /// Return the absolute path to `$APP_DATA/plugins/<id>/<filename>` as a string
@@ -205,14 +190,13 @@ mod tests {
     }
 
     #[test]
-    fn embeds_exactly_the_six_first_party_plugin_folders() {
+    fn embeds_exactly_the_five_first_party_plugin_folders() {
         let mut ids: Vec<&str> = SEEDED_PLUGINS.iter().map(|(id, _)| *id).collect();
         ids.sort();
         assert_eq!(
             ids,
             vec![
                 "docker",
-                "gist-sync",
                 "monitoring",
                 "process-manager",
                 "proxmox",
@@ -227,7 +211,6 @@ mod tests {
             plugins_list_seeded().unwrap(),
             vec![
                 "docker",
-                "gist-sync",
                 "monitoring",
                 "process-manager",
                 "proxmox",

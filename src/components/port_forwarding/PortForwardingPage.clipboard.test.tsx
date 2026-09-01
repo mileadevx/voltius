@@ -317,21 +317,6 @@ test("a cut into a team-vault folder migrates the rule instead of only reparenti
   expect(h.updateRule).toHaveBeenCalledWith("r1", expect.objectContaining({ vault_id: "team-1", folder_id: "tf" }));
 });
 
-test("a cross-vault paste is refused when the destination vault is not writable", async () => {
-  h.folders = [folder("tf", { vault_id: "team-1" })];
-  h.rules = [rule("r1", { vault_id: "personal" })];
-  h.selected = ["r1"];
-  h.activeFolderId = "tf";
-  h.can.mockImplementation((p: string, v: string) => !(p === "EDIT_CONNECTIONS" && v === "team-1"));
-  render(<PortForwardingPage />);
-
-  await dispatch("voltius:clipboard-cut");
-  await dispatch("voltius:clipboard-paste");
-
-  expect(h.updateRule).not.toHaveBeenCalled();
-  expect(h.moveRuleFolder).not.toHaveBeenCalled();
-});
-
 test("a copy creates the duplicate in the destination folder and vault", async () => {
   h.folders = [folder("tf", { vault_id: "team-1" })];
   h.rules = [rule("r1", { name: "Grafana", vault_id: "personal" })];

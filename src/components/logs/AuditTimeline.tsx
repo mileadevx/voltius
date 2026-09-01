@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
-import type { AuditLog } from "@/services/auditService";
 import { AuditEventRow } from "./AuditEventRow";
+import type { AuditLog } from "@/services/auditTypes";
 
 function formatDayLabel(dateStr: string): string {
   const d = new Date(dateStr);

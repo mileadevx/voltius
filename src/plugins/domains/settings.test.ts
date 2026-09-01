@@ -86,14 +86,7 @@ describe("domaine settings", () => {
     expect(setSetting("nope.nope", 1).ok).toBe(false);
   });
 
-  test("la conséquence ne se déclenche que dans le sens qui désarme", () => {
-    expect(settingConsequence("toggles.plugin-install-review", false)).toBeTruthy();
-    expect(settingConsequence("toggles.plugin-install-review", true)).toBeUndefined();
-    expect(settingConsequence("updater.autoUpdate", false)).toBeTruthy();
-    expect(settingConsequence("updater.autoUpdate", true)).toBeUndefined();
-  });
-
-  test("une clé sans garde-fou, ou inconnue, n'a pas de conséquence", () => {
+    test("une clé sans garde-fou, ou inconnue, n'a pas de conséquence", () => {
     expect(settingConsequence("toggles.scroll-minimap", false)).toBeUndefined();
     expect(settingConsequence("nope.nope", false)).toBeUndefined();
   });

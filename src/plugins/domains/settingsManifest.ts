@@ -19,7 +19,6 @@ import { useThemeStore } from "@/stores/themeStore";
 import { BUILT_IN_THEMES, DEFAULT_THEME_ID, DEFAULT_LIGHT_THEME_ID } from "@/themes/presets";
 import { useLocaleStore, SUPPORTED_LOCALES } from "@/stores/localeStore";
 import { useSecurityStore } from "@/stores/securityStore";
-import { useUpdaterPrefStore } from "@/stores/updaterPrefStore";
 import { useShortcutStore } from "@/stores/shortcutStore";
 
 /** Ce qu'une écriture ferait perdre, et dans quel sens. Une clé gardée n'est
@@ -261,14 +260,6 @@ function explicitDefs(): SettingDef[] {
       consequence: GUARDED["security.sessionTimeoutMinutes"],
       get: () => useSecurityStore.getState().sessionTimeoutMinutes,
       set: (v) => useSecurityStore.getState().setSessionTimeoutMinutes(v === null ? null : (v as number)),
-    },
-    {
-      key: "updater.autoUpdate",
-      type: "boolean", default: true,
-      section: "about", labelKey: "settings.about.autoDownload.title", writable: true,
-      consequence: GUARDED["updater.autoUpdate"],
-      get: () => useUpdaterPrefStore.getState().autoUpdate,
-      set: (v) => useUpdaterPrefStore.getState().setAutoUpdate(v as boolean),
     },
   ];
 }

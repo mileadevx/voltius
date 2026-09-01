@@ -28,7 +28,6 @@ import { useVaultCascade } from "@/hooks/useVaultCascade";
 import { useSyncPrefsStore } from "@/stores/syncPrefsStore";
 import { useVaultStore } from "@/stores/vaultStore";
 import { useEffectivePinnedPredicate } from "@/hooks/useEffectivePinned";
-import { usePermissions } from "@/hooks/usePermission";
 import { useAccessibleVaultIds, useScopedVaultId } from "@/hooks/useAccessibleVaultIds";
 import { useDefaultVaultId } from "@/hooks/useWritableVaultIds";
 import { usePageClipboard } from "@/hooks/usePageClipboard";
@@ -40,6 +39,7 @@ import { useVaultClipboardStore } from "@/stores/vaultClipboardStore";
 import { getShortcutHint } from "@/stores/shortcutStore";
 import { clipboardMenuItems } from "@/utils/clipboardMenuItems";
 import { FolderCard } from "@/components/folders/FolderCard";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const HOST_GRID_COLS = "repeat(auto-fill, minmax(18rem, 1fr))";
 import { FolderEditPanel } from "@/components/folders/FolderEditPanel";
@@ -47,8 +47,6 @@ import HostCard from "./HostCard";
 import ConnectionForm, { type ConnectionFormHandle } from "@/components/connections/ConnectionForm";
 import SerialConnectionForm from "@/components/connections/SerialConnectionForm";
 import { HomeToolbar } from "./HostsToolbar";
-import { TeamSessions } from "./TeamSessions";
-import { RemoteDeviceSessions } from "./RemoteDeviceSessions";
 import { SidePanelLayout } from "@/components/shared/SidePanelLayout";
 import { useSyncedFormKey } from "@/hooks/useSyncedFormKey";
 import { useAllConnections } from "@/hooks/useAllConnections";
@@ -532,7 +530,7 @@ export default function HostsPage() {
         operation,
         targetVaultId: v.id,
         selected: { connectionIds: ids, folderIds },
-        can: (permission, vaultId) => can(permission, vaultId),
+        can: (permission: string, vaultId: string) => can(permission as never, vaultId),
         connections,
         identities,
         keys,
@@ -1079,10 +1077,8 @@ export default function HostsPage() {
             <div ref={itemAreaRef} data-drag-surface="true" className="space-y-6">
 
               {/* ── Sessions live on the user's other devices ── */}
-              <RemoteDeviceSessions />
 
               {/* ── Team Sessions (live multiplayer) ── */}
-              <TeamSessions />
 
               {/* ── Folder breadcrumb (when inside a folder) ── */}
               <FolderBreadcrumb
