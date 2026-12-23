@@ -46,7 +46,7 @@ jobs:
   # One place resolves the tag for every channel below. It used to be repeated
   # per job, which meant each new channel copied the same three lines.
   tag:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:
@@ -91,7 +91,7 @@ jobs:
 
   winget:
     needs: tag
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       # komac branches the fork from upstream, and once kipavy/winget-pkgs falls
       # behind microsoft/winget-pkgs it fails with "kipavy does not have the
@@ -146,7 +146,7 @@ jobs:
   # runner, where `gh` is already authenticated.
   aur:
     needs: tag
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

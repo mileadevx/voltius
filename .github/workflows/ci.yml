@@ -14,7 +14,7 @@ jobs:
   # answers the cheap proxy question instead (plugin source changed since its
   # published tag + manifest version unchanged) in seconds, on the PR.
   plugin-versions:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       # fetch-depth: 0 — the check reads the plugin-*-v* release tags, and a
       # shallow checkout has none of them.
@@ -66,7 +66,7 @@ jobs:
           Write-Host "all six plugin bundles present"
 
   build:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64]
     steps:
       - name: Free disk space
         run: |
