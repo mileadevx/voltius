@@ -23,7 +23,7 @@ jobs:
   # immutable, which is the whole problem #92 is about. Gating `tag` on it here is
   # what actually holds the "fail before the tag exists" property.
   plugin-versions:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       # fetch-depth: 0 — the check reads the plugin-*-v* release tags.
       - uses: actions/checkout@v7
@@ -38,7 +38,7 @@ jobs:
 
   tag:
     needs: plugin-versions
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     permissions:
       contents: write
     outputs:
@@ -103,7 +103,7 @@ jobs:
   release-published:
     needs: [tag, release]
     if: ${{ !cancelled() && needs.tag.outputs.created == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     outputs:
       ok: ${{ steps.check.outputs.ok }}
     steps:

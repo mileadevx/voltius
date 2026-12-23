@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   changelog:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     outputs:
       notes: ${{ steps.extract.outputs.notes }}
     steps:
@@ -73,7 +73,7 @@ jobs:
   # recut. Handing out an id removes the lookup, and therefore the race.
   create-release:
     needs: changelog
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     permissions:
       contents: write
     outputs:
@@ -231,7 +231,7 @@ jobs:
     needs: create-release
     permissions:
       contents: write
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -319,7 +319,7 @@ jobs:
   # OS + per-installer-type variants). Uploaded with --clobber.
   updater-manifest:
     needs: [changelog, publish-tauri]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     permissions:
       contents: write
     steps:
@@ -410,7 +410,7 @@ jobs:
   # follow-up this workflow cannot do (separate repo).
   attach-plugin-catalog:
     needs: publish-plugins
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     permissions:
       contents: write
     steps:
@@ -446,7 +446,7 @@ jobs:
     # and 0.22.0 lost plugin-catalog.json to `HTTP 422: Cannot upload assets to
     # an immutable release`.
     needs: [publish-tauri, publish-android, attach-plugin-catalog]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     permissions:
       contents: write
     steps:
@@ -469,7 +469,7 @@ jobs:
 
   publish-release:
     needs: [checksums, updater-manifest]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     permissions:
       contents: write
     outputs:
