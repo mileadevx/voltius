@@ -122,7 +122,7 @@ jobs:
       # all builds — single writer, no race.
       matrix:
         include:
-          - platform: 'ubuntu-24.04'
+          - platform: 'self-hosted'
             target: 'x86_64-unknown-linux-gnu'
             args: ''
 
@@ -180,7 +180,7 @@ jobs:
           workspaces: '. -> target'
 
       - name: Install dependencies (Ubuntu native)
-        if: matrix.platform == 'ubuntu-24.04' || matrix.platform == 'ubuntu-24.04-arm'
+        if: matrix.platform == 'self-hosted' || matrix.platform == 'ubuntu-24.04-arm'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libsecret-1-dev xdg-utils
