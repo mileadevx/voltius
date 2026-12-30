@@ -146,7 +146,7 @@ jobs:
             target: 'aarch64-apple-darwin'
             args: '--target aarch64-apple-darwin'
 
-    runs-on: ${{ matrix.platform == 'ubuntu-latest' && vars.CI_LINUX_RUNNER || matrix.platform == 'ubuntu-24.04' && vars.CI_LINUX_RUNNER || matrix.platform == 'ubuntu-24.04-arm' && vars.CI_LINUX_RUNNER && 'blacksmith-4vcpu-ubuntu-2404-arm' || matrix.platform }}
+    runs-on: ${{ matrix.platform == 'ubuntu-latest' && vars.CI_LINUX_RUNNER || matrix.platform == 'ubuntu-24.04' && vars.CI_LINUX_RUNNER || matrix.platform == 'ubuntu-24.04-arm' && vars.CI_LINUX_RUNNER_ARM || matrix.platform }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
