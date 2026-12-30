@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   changelog:
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ${{ vars.CI_LINUX_RUNNER || 'ubuntu-latest' }}
     outputs:
       notes: ${{ steps.extract.outputs.notes }}
     steps:
@@ -73,7 +73,7 @@ jobs:
   # recut. Handing out an id removes the lookup, and therefore the race.
   create-release:
     needs: changelog
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ${{ vars.CI_LINUX_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: write
     outputs:
@@ -122,7 +122,7 @@ jobs:
       # all builds — single writer, no race.
       matrix:
         include:
-          - platform: 'self-hosted'
+          - platform: 'ubuntu-24.04'
             target: 'x86_64-unknown-linux-gnu'
             args: ''
 
@@ -146,7 +146,7 @@ jobs:
             target: 'aarch64-apple-darwin'
             args: '--target aarch64-apple-darwin'
 
-    runs-on: ${{ matrix.platform }}
+    runs-on: ${{ matrix.platform == 'ubuntu-latest' && vars.CI_LINUX_RUNNER || matrix.platform == 'ubuntu-24.04' && vars.CI_LINUX_RUNNER || matrix.platform == 'ubuntu-24.04-arm' && vars.CI_LINUX_RUNNER && 'blacksmith-4vcpu-ubuntu-2404-arm' || matrix.platform }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -180,7 +180,7 @@ jobs:
           workspaces: '. -> target'
 
       - name: Install dependencies (Ubuntu native)
-        if: matrix.platform == 'self-hosted' || matrix.platform == 'ubuntu-24.04-arm'
+        if: matrix.platform == 'ubuntu-24.04' || matrix.platform == 'ubuntu-24.04-arm'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libsecret-1-dev xdg-utils
@@ -231,7 +231,7 @@ jobs:
     needs: create-release
     permissions:
       contents: write
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ${{ vars.CI_LINUX_RUNNER || 'ubuntu-latest' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -319,7 +319,7 @@ jobs:
   # OS + per-installer-type variants). Uploaded with --clobber.
   updater-manifest:
     needs: [changelog, publish-tauri]
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ${{ vars.CI_LINUX_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: write
     steps:
@@ -410,7 +410,7 @@ jobs:
   # follow-up this workflow cannot do (separate repo).
   attach-plugin-catalog:
     needs: publish-plugins
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ${{ vars.CI_LINUX_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: write
     steps:
@@ -446,7 +446,7 @@ jobs:
     # and 0.22.0 lost plugin-catalog.json to `HTTP 422: Cannot upload assets to
     # an immutable release`.
     needs: [publish-tauri, publish-android, attach-plugin-catalog]
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ${{ vars.CI_LINUX_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: write
     steps:
@@ -469,7 +469,7 @@ jobs:
 
   publish-release:
     needs: [checksums, updater-manifest]
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ${{ vars.CI_LINUX_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: write
     outputs:
